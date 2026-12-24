@@ -122,6 +122,7 @@ fn concatenated_mixed_language_tail_switch() {
         "ประเทศไทย",
         "ทดสอบระบบภาษาไทย",
         "สำนักงานสาธารณสุขอำเภอเมืองสตูล",
+        "เพิ่มคำแนะนำสำหรับการต่อยอดไว้ด้วย",
     ] {
         let sim = simulate_zero_switch(&det, &cfg, safe_th, Lang::Th);
         assert_eq!(sim.output, safe_th, "unexpected split on '{safe_th}'");

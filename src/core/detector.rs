@@ -674,6 +674,16 @@ impl LanguageDetector {
                     if th_chars[split - 1] == 'า' && th_chars[split] == 'ะ' {
                         continue;
                     }
+                    // Never slice inside an in-progress Thai word in an unspaced multi-word
+                    // Thai phrase (e.g. `เพิ่ม` + `คำแนะนำ` must not split `คำ` into `ค` + `ำแน` -> `eco`).
+                    let spans_thai_word = (split.saturating_sub(8)..split).any(|start| {
+                        let span: String = th_chars[start..].iter().collect();
+                        self.dict.contains_th(&span)
+                            || (!is_boundary && self.dict.has_th_prefix(&span))
+                    });
+                    if spans_thai_word {
+                        continue;
+                    }
                     let prefix_th: String = th_chars[..split].iter().collect();
                     let (ps, p_bad) = self.score_thai(&prefix_th, false);
                     if p_bad || ps < 1.5 {

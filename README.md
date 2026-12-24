@@ -60,11 +60,11 @@ flowchart LR
 
 ---
 
-## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.0`)
+## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.1`)
 
 | ตัวชี้วัด | ผลจริง (Windows x64 Release) |
 | :--- | :--- |
-| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.55 MB`** (`1,625,600 bytes`) |
+| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.55 MB`** (`1,626,112 bytes`) |
 | หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.79 MB`** (Working Set `10.67 MB` รวม Win32 DLLs) |
 | ชุดทดสอบ Benchmark + Zero-Flash Shield (`--bench`) | **`53/53 (100.0%)`** |
 | False Positive Sweep — คลังคำไทย (PyThaiNLP) | **`0 / 62,055 คำ`** (`0%`) |
@@ -132,6 +132,36 @@ smart-lang-switcher/
     ├── open_source_th_en.md   # เปรียบเทียบโปรเจกต์ Open-Source ไทยและต่างประเทศ
     └── legacy/smart_lang_switcher.py  # ต้นแบบ Python v2.1 (Test Oracle)
 ```
+
+---
+
+## แนวทางสำหรับการต่อยอด & การมีส่วนร่วม (Future Roadmap & Contributing)
+
+สถาปัตยกรรมของโปรเจกต์นี้ออกแบบให้แยก **`src/core/` (Pure Rust ไม่พึ่ง Windows API)** ออกจาก **`src/win32/`** อย่างชัดเจน เพื่อให้ผู้ที่สนใจสามารถนำไปพัฒนาต่อยอดหรือร่วมส่ง Pull Request ได้ง่ายในหลายทิศทาง:
+
+1. **เพิ่มผังแป้นพิมพ์อื่น ๆ (Additional Keyboard Layouts)**
+   - เพิ่มตารางแป้นพิมพ์ไทย **ปัตตะโชติ (Pattachote)** และ **มนูญชัย (Manoonchai)** รวมถึงฝั่งอังกฤษอย่าง **Dvorak / Colemak** ใน `src/core/keymap.rs` พร้อมตั้งค่าเลือก layout ใน `config.toml`
+2. **ยกระดับความแม่นยำสำหรับคำสแลง / คำทับศัพท์ ( Statistical N-gram / Tiny ML )**
+   - ต่อยอด `src/core/detector.rs` ด้วย Character Trigram หรือโมเดลขนาดจิ๋ว (Quantized weights ระดับไม่กี่ร้อย KB) เพื่อจับคำสแลงไทย คำย่อแชท หรือชื่อเฉพาะที่ไม่อยู่ในพจนานุกรม โดยยังคงขนาดไฟล์ `.exe < 3 MB` และไม่ต่อเน็ต
+3. **พอร์ตข้ามแพลตฟอร์ม (Cross-Platform Ports: macOS & Linux)**
+   - นำ `src/core/` ไปเชื่อมต่อกับระบบดักคีย์บอร์ดของระบบปฏิบัติการอื่นได้ทันที เช่น:
+     - **macOS:** `CGEventTap` + `TISSelectInputSource` + Menu Bar App
+     - **Linux:** IBus / Fcitx5 plugin หรือ `evdev` / X11 / Wayland input-method protocol
+4. **ตัวช่วยตั้งค่าแบบแยกโปรเซส (`sls-settings`)**
+   - สร้าง GUI ตั้งค่าขนาดเล็กแยกออกเป็นโปรเซสเสริมที่เปิดเฉพาะตอนปรับค่าแล้วปิดคืนหน่วยความจำทันที เพื่อให้ background daemon (`sls.exe`) กิน RAM ต่ำระดับ `~1.8 MB` ตลอดเวลา
+5. **รองรับหน้าต่าง Run as Administrator (Optional UIPI / Task Scheduler Mode)**
+   - เพิ่มคำสั่งทางเลือก `--install-startup-admin` ผ่าน Windows Task Scheduler สำหรับผู้ใช้สายระบบที่ต้องการให้สลับภาษาอัตโนมัติใน Elevated Terminal / Admin Tools
+6. **เผยแพร่ผ่าน Package Managers**
+   - จัดทำ manifest สำหรับ **Winget** (`winget install ...`) และ **Scoop** เพื่อให้ติดตั้งและอัปเดตผ่านบรรทัดคำสั่งได้สะดวกยิ่งขึ้น
+
+### อยากร่วมพัฒนาเริ่มอย่างไร?
+1. Fork และ clone โปรเจกต์ แล้วแก้ไขหรือเพิ่มเคสทดสอบใน `tests/` (`detector_tests.rs`, `shield_zero_flash.rs`, `false_positive_sweep.rs`)
+2. รันสคริปต์ตรวจสอบคุณภาพครบชุดก่อนเปิด Pull Request:
+   ```powershell
+   .\scripts\build-release.ps1
+   ```
+   *(สคริปต์จะตรวจทั้ง `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --release`, `--bench` และต้องไม่มี False Positive ในคลังคำไทย 62,000+ คำ)*
+3. หากพบคำที่สลับผิดหรือตกหล่น สามารถเปิด **GitHub Issue** แจ้งคำต้นทางและบริบทแอปที่ใช้งานได้เลย (ดูรายละเอียดพิมพ์เขียวเชิงเทคนิคเพิ่มเติมได้ที่ [docs/plan.md](docs/plan.md))
 
 ---
 
