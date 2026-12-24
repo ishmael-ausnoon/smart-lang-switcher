@@ -25,3 +25,8 @@ dict_en.txt
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local generated media / drafts
+docs/*.docx
+docs/*.mp4
+docs/promo-*.png
