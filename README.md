@@ -1,5 +1,7 @@
 # Smart Lang Switcher (`TH ↔ EN`)
 
+> 🌐 **หน้าโครงการ:** https://ishmael-ausnoon.github.io/smart-lang-switcher/
+
 > **คุณเคยประสบปัญหานี้ไหม...**
 >
 > - ตั้งใจพิมพ์ `สวัสดีครับ` แต่พอกดส่งดันกลายเป็น `l;ylfu8iy[` เต็มหน้าแชท!

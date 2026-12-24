@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Smart Lang Switcher — เครื่องมือสลับภาษาและแก้พิมพ์ผิดแป้น TH ↔ EN สำหรับ Windows"
+    />
+    <title>Smart Lang Switcher — TH ↔ EN, อย่างไร้รอยต่อ</title>
+    <link rel="icon" href="assets/sls_active.ico" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="noise" aria-hidden="true"></div>
+    <header class="nav-wrap">
+      <nav class="nav container" aria-label="หลัก">
+        <a class="brand" href="#top" aria-label="Smart Lang Switcher หน้าหลัก">
+          <span class="brand-mark">
+            <img src="assets/sls_active.ico" alt="" />
+          </span>
+          <span>Smart Lang Switcher</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">ฟีเจอร์</a>
+          <a href="#performance">ประสิทธิภาพ</a>
+          <a href="#install">ติดตั้ง</a>
+          <a
+            class="github-link"
+            href="https://github.com/ishmael-ausnoon/smart-lang-switcher"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero container">
+        <div class="hero-copy reveal">
+          <div class="eyebrow">
+            <span class="status-dot"></span>
+            Rust + Native Win32 · Windows 10 / 11
+          </div>
+          <h1>
+            พิมพ์ไทย อังกฤษ
+            <span class="gradient-text">ได้ไม่ต้องสลับมือ</span>
+          </h1>
+          <p class="hero-lead">
+            เครื่องมือสลับภาษาที่แก้คำพิมพ์ผิดแป้น <strong>TH ↔ EN</strong>
+            ให้คุณทันที—เบา ลับเฉพาะเครื่อง และไม่มีการเชื่อมต่อเครือข่าย
+          </p>
+          <div class="hero-actions">
+            <a
+              class="button button-primary"
+              href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+            >
+              ดาวน์โหลดสำหรับ Windows
+              <span aria-hidden="true">↓</span>
+            </a>
+            <a
+              class="button button-secondary"
+              href="https://github.com/ishmael-ausnoon/smart-lang-switcher"
+              target="_blank"
+              rel="noreferrer"
+            >
+              ดูซอร์สโค้ด
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div class="trust-row">
+            <span><b>1.57 MB</b> portable app</span>
+            <span><b>1.79 MB</b> idle memory</span>
+            <span><b>0</b> network calls</span>
+          </div>
+        </div>
+
+        <div class="demo-stage reveal" aria-label="ตัวอย่างการแก้พิมพ์ผิดแป้น">
+          <div class="window-glow" aria-hidden="true"></div>
+          <div class="app-window">
+            <div class="window-bar">
+              <div class="window-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="window-title">บทสนทนา</div>
+              <div class="window-status">
+                <span class="status-dot"></span>
+                Active
+              </div>
+            </div>
+            <div class="chat">
+              <div class="message message-incoming">
+                วันนี้ Deploy เที่ยงโมงเลยนะ
+                <time>14:32</time>
+              </div>
+              <div class="message message-outgoing">
+                <span class="typed-text">l;ylfu8iy[</span>
+                <span class="correction">สวัสดีครับ</span>
+                <time>14:32</time>
+              </div>
+              <div class="message message-incoming">
+                โค้ดพร้อมหรือยัง
+                <time>14:33</time>
+              </div>
+            </div>
+            <div class="composer">
+              <span class="composer-placeholder">พิมพ์ข้อความ...</span>
+              <button type="button" aria-label="ส่งข้อความ">↗</button>
+            </div>
+          </div>
+
+          <div class="floating-card shield-card">
+            <div class="shield-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2l7 3v5c0 5-3 9-7 11-4-2-7-6-7-11V5l7-3z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
+            <div>
+              <span>Pre-Screen Shield</span>
+              <strong>ดักก่อนขึ้นจอ</strong>
+            </div>
+          </div>
+
+          <div class="floating-card lang-card">
+            <span class="lang-flag">TH</span>
+            <span class="swap-icon">⇄</span>
+            <span class="lang-flag en">EN</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="proof-strip" aria-label="ผลทดสอบ">
+        <div class="container proof-grid">
+          <div><strong>53/53</strong><span>Benchmark เคสครบถ้วน</span></div>
+          <div><strong>79,142</strong><span>คำศัพท์ฝังในตัว</span></div>
+          <div><strong>0 หลุด</strong><span>คำเปราะบางใน Shield</span></div>
+          <div><strong>MIT</strong><span>โอเพนซอร์สและฟรี</span></div>
+        </div>
+      </section>
+
+      <section id="features" class="section container">
+        <div class="section-heading reveal">
+          <div>
+            <span class="section-kicker">ระบบทำงานอัตโนมัติ</span>
+            <h2>เรียบง่ายสำหรับผู้ใช้<br />ซับซ้อนสำหรับคำที่พิมพ์ผิด</h2>
+          </div>
+          <p>
+            ไม่ต้องยุ่งกับปุ่มสลับภาษา ระบบอ่านบริบทและแก้คำให้ถูก
+            ตั้งแต่พิมพ์กันตัวจนเปลี่ยนภาษาได้ภายในหนึ่งข้อความ
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card feature-card-large reveal">
+            <div class="feature-top">
+              <span class="feature-number">01</span>
+              <span class="feature-tag">ZERO-SWITCH</span>
+            </div>
+            <h3>พิมพ์ไปก่อน เดี๋ยวจัดการให้</h3>
+            <p>
+              ประเมินจากไวยากรณ์ไทย โครงสร้างคำอังกฤษ คลังคำและบริบทก่อนหน้า
+              แล้วแก้ให้ถูกพร้อมสลับแป้นอัตโนมัติ
+            </p>
+            <div class="typing-demo" aria-label="ตัวอย่าง Zero-Switch">
+              <div class="demo-key-row">
+                <kbd>s</kbd><kbd>u</kbd><kbd>p</kbd><kbd>e</kbd><kbd>r</kbd>
+              </div>
+              <div class="demo-swap">
+                <span>ห*ำ*</span>
+                <i>→</i>
+                <strong>super</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-top">
+              <span class="feature-number">02</span>
+              <span class="feature-tag">ZERO-FLASH</span>
+            </div>
+            <div class="shield-visual" aria-hidden="true">
+              <div class="shield-ripple"></div>
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2l7 3v5c0 5-3 9-7 11-4-2-7-6-7-11V5l7-3z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
+            <h3>ป้องกันคำเสี่ยงก่อนขึ้นจอ</h3>
+            <p>
+              กักตัวอักษรไว้ชั่วครู่ใน RAM และปล่อยได้เฉพาะเมื่อเป็นคำไทยจริง
+              เหมาะกับหน้าจอประชุมหรือการสาธิต
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-top">
+              <span class="feature-number">03</span>
+              <span class="feature-tag">STICKY MODE</span>
+            </div>
+            <div class="mode-list" aria-label="โหมดภาษาหลัก">
+              <div><span class="mode-dot active"></span><b>Zero-Switch</b><small>สองทางอัตโนมัติ</small></div>
+              <div><span class="mode-dot"></span><b>EN Default</b><small>ยึดภาษาอังกฤษ</small></div>
+              <div><span class="mode-dot"></span><b>TH Default</b><small>ยึดภาษาไทย</small></div>
+            </div>
+            <h3>เลือกภาษาหลักได้</h3>
+            <p>
+              โหมดอัตโนมัติ ยึด EN หรือ TH และสลับเฉพาะเมื่อกดปุ่มลัด
+              ก็มีให้เลือกครบ
+            </p>
+          </article>
+
+          <article class="feature-card feature-card-wide reveal">
+            <div>
+              <div class="feature-top">
+                <span class="feature-number">04</span>
+                <span class="feature-tag">PRIVACY-FIRST</span>
+              </div>
+              <h3>เบาและไม่ดูดข้อมูล</h3>
+              <p>
+                ไม่มี Electron, ไม่มี GC, ไม่มี Telemetry
+                และไม่มีการบันทึกสิ่งที่พิมพ์ลงดิสก์
+              </p>
+            </div>
+            <div class="privacy-orbit" aria-hidden="true">
+              <div class="orbit-ring ring-one"></div>
+              <div class="orbit-ring ring-two"></div>
+              <div class="privacy-core">
+                <svg viewBox="0 0 24 24">
+                  <rect x="5" y="10" width="14" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 018 0v3" />
+                </svg>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="performance" class="section performance-section">
+        <div class="container">
+          <div class="performance-heading reveal">
+            <span class="section-kicker">ทดสอบจริงบน Windows x64</span>
+            <h2>เล็กพอจะพกติดตัว<br />แรงพอจะสู้กับทุกคำ</h2>
+          </div>
+          <div class="metrics-grid">
+            <article class="metric-card reveal">
+              <span class="metric-label">ขนาดโปรแกรม</span>
+              <strong>1.57<span> MB</span></strong>
+              <div class="meter"><i style="width: 44%"></i></div>
+              <small>รวมคลังคำ ไอคอน และ Static CRT</small>
+            </article>
+            <article class="metric-card reveal">
+              <span class="metric-label">RAM ขณะพัก</span>
+              <strong>1.79<span> MB</span></strong>
+              <div class="meter"><i style="width: 28%"></i></div>
+              <small>Private memory จริงจากการวัด</small>
+            </article>
+            <article class="metric-card reveal">
+              <span class="metric-label">False positives</span>
+              <strong>0<span> จาก 79k</span></strong>
+              <div class="meter"><i style="width: 100%"></i></div>
+              <small>62,055 ไทย + 17,087 อังกฤษ</small>
+            </article>
+          </div>
+
+          <div class="test-table reveal">
+            <div class="test-row test-header">
+              <span>ชุดทดสอบ</span><span>ผลลัพธ์</span>
+            </div>
+            <div class="test-row">
+              <span>Benchmark + Zero-Flash Shield</span><strong>53/53 — 100%</strong>
+            </div>
+            <div class="test-row">
+              <span>Progressive Stress Test</span><strong>หลอน 0 / 12 เคสผ่าน</strong>
+            </div>
+            <div class="test-row">
+              <span>Torture Suite</span><strong>หลุด 0 / หลอน 0</strong>
+            </div>
+            <div class="test-row">
+              <span>Rust Clippy</span><strong>0 warnings / 0 errors</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="install" class="section install-section">
+        <div class="container install-grid">
+          <div class="install-copy reveal">
+            <span class="section-kicker">เริ่มใช้ได้ในไม่กี่คลิก</span>
+            <h2>หยุดพิมพ์ผิด<br />เริ่มจากนี้เลย</h2>
+            <p>
+              ดาวน์โหลด Portable <code>sls.exe</code> แบบเดียวก็ใช้ได้
+              ไม่ต้องติดตั้ง ไม่ต้องมีสิทธิ์ Administrator
+            </p>
+            <div class="install-actions">
+              <a
+                class="button button-primary"
+                href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+              >
+                ดาวน์โหลด sls.exe <span aria-hidden="true">↓</span>
+              </a>
+              <a
+                class="text-link"
+                href="https://github.com/ishmael-ausnoon/smart-lang-switcher#เริ่มใช้งาน-windows-1011"
+              >
+                อ่านวิธีใช้งาน <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="terminal-card reveal">
+            <div class="terminal-bar">
+              <div class="window-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span>PowerShell</span>
+            </div>
+            <div class="terminal-body">
+              <div><span class="prompt">PS&gt;</span> git clone https://github.com/ishmael-ausnoon/smart-lang-switcher.git</div>
+              <div><span class="prompt">PS&gt;</span> cd smart-lang-switcher</div>
+              <div><span class="prompt">PS&gt;</span> .\scripts\build-release.ps1</div>
+              <div class="terminal-result">
+                <span>✓</span> fmt · clippy · tests · bench · release
+              </div>
+              <div class="cursor-line"><span class="prompt">PS&gt;</span><i></i></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <a class="brand" href="#top">
+          <span class="brand-mark">
+            <img src="assets/sls_active.ico" alt="" />
+          </span>
+          <span>Smart Lang Switcher</span>
+        </a>
+        <p>Built with Rust · MIT License · Zero Network</p>
+        <div class="footer-links">
+          <a href="https://github.com/ishmael-ausnoon/smart-lang-switcher" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases" target="_blank" rel="noreferrer">Releases</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
