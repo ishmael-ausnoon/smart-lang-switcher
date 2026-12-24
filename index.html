@@ -74,8 +74,9 @@
             </a>
           </div>
           <div class="trust-row">
+            <span><b>v1.0.6</b> latest release</span>
             <span><b>1.57 MB</b> portable app</span>
-            <span><b>1.79 MB</b> idle memory</span>
+            <span><b>1.75 MB</b> idle memory</span>
             <span><b>0</b> network calls</span>
           </div>
         </div>
@@ -95,7 +96,7 @@
             </div>
             <div class="chat">
               <div class="message message-incoming">
-                วันนี้ Deploy เที่ยงโมงเลยนะ
+                วันนี้ Deploy เที่ยงตรงเลยนะ
                 <time>14:32</time>
               </div>
               <div class="message message-outgoing">
@@ -152,7 +153,7 @@
           </div>
           <p>
             ไม่ต้องยุ่งกับปุ่มสลับภาษา ระบบอ่านบริบทและแก้คำให้ถูก
-            ตั้งแต่พิมพ์กันตัวจนเปลี่ยนภาษาได้ภายในหนึ่งข้อความ
+            รองรับแม้พิมพ์ไทยและอังกฤษติดกันไม่เว้นวรรค เช่น <strong>houseบ้านhouse</strong>
           </p>
         </div>
 
@@ -172,7 +173,7 @@
                 <kbd>s</kbd><kbd>u</kbd><kbd>p</kbd><kbd>e</kbd><kbd>r</kbd>
               </div>
               <div class="demo-swap">
-                <span>ห*ำ*</span>
+                <span>ห*ยำพ</span>
                 <i>→</i>
                 <strong>super</strong>
               </div>
@@ -221,10 +222,10 @@
                 <span class="feature-number">04</span>
                 <span class="feature-tag">PRIVACY-FIRST</span>
               </div>
-              <h3>เบาและไม่ดูดข้อมูล</h3>
+              <h3>เบา ปลอดภัย และรองรับ CLI</h3>
               <p>
-                ไม่มี Electron, ไม่มี GC, ไม่มี Telemetry
-                และไม่มีการบันทึกสิ่งที่พิมพ์ลงดิสก์
+                ไม่มี Electron, ไม่มี GC, ไม่มี Telemetry และไม่บันทึกคีย์สโตรกลงดิสก์
+                พร้อมตัวเลือกเปิดใช้ใน Windows Terminal / PowerShell / CMD ได้ในคลิกเดียว
               </p>
             </div>
             <div class="privacy-orbit" aria-hidden="true">
@@ -256,9 +257,9 @@
             </article>
             <article class="metric-card reveal">
               <span class="metric-label">RAM ขณะพัก</span>
-              <strong>1.79<span> MB</span></strong>
+              <strong>1.75<span> MB</span></strong>
               <div class="meter"><i style="width: 28%"></i></div>
-              <small>Private memory จริงจากการวัด</small>
+              <small>Private memory จริงจากการวัด (v1.0.6)</small>
             </article>
             <article class="metric-card reveal">
               <span class="metric-label">False positives</span>
@@ -279,7 +280,7 @@
               <span>Progressive Stress Test</span><strong>หลอน 0 / 12 เคสผ่าน</strong>
             </div>
             <div class="test-row">
-              <span>Torture Suite</span><strong>หลุด 0 / หลอน 0</strong>
+              <span>Torture Suite (42,849 คู่คำไทยติดกัน + โค้ด/CLI)</span><strong>หลุด 0 / หลอน 0</strong>
             </div>
             <div class="test-row">
               <span>Rust Clippy</span><strong>0 warnings / 0 errors</strong>
@@ -294,23 +295,27 @@
             <span class="section-kicker">เริ่มใช้ได้ในไม่กี่คลิก</span>
             <h2>หยุดพิมพ์ผิด<br />เริ่มจากนี้เลย</h2>
             <p>
-              ดาวน์โหลด Portable <code>sls.exe</code> แบบเดียวก็ใช้ได้
+              ดาวน์โหลด Portable <code>sls.exe</code> ไฟล์เดียวก็ใช้ได้
               ไม่ต้องติดตั้ง ไม่ต้องมีสิทธิ์ Administrator
+              <br />
+              <small>หากขึ้นหน้าต่าง SmartScreen ครั้งแรก กด <strong>More info → Run anyway</strong> (ตรวจสอบค่า <code>SHA256.txt</code> ได้)</small>
             </p>
             <div class="install-actions">
               <a
                 class="button button-primary"
+                href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases/latest/download/sls.exe"
+                target="_blank"
+                rel="noreferrer"
+              >
+                ดาวน์โหลด sls.exe v1.0.6 <span aria-hidden="true">↓</span>
+              </a>
+              <a
+                class="text-link"
                 href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases/latest"
                 target="_blank"
                 rel="noreferrer"
               >
-                ดาวน์โหลด sls.exe <span aria-hidden="true">↓</span>
-              </a>
-              <a
-                class="text-link"
-                href="https://github.com/ishmael-ausnoon/smart-lang-switcher#เริ่มใช้งาน-windows-1011"
-              >
-                อ่านวิธีใช้งาน <span aria-hidden="true">→</span>
+                ดู Releases / SHA256 <span aria-hidden="true">→</span>
               </a>
             </div>
           </div>
@@ -344,10 +349,11 @@
           </span>
           <span>Smart Lang Switcher</span>
         </a>
-        <p>Built with Rust · MIT License · Zero Network</p>
+        <p>Built with Rust · MIT License © 2026 นายอิสมาแอล อุสนุน · Zero Network</p>
         <div class="footer-links">
           <a href="https://github.com/ishmael-ausnoon/smart-lang-switcher" target="_blank" rel="noreferrer">GitHub</a>
-          <a href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases" target="_blank" rel="noreferrer">Releases</a>
+          <a href="https://github.com/ishmael-ausnoon/smart-lang-switcher/releases/latest" target="_blank" rel="noreferrer">Releases</a>
+          <a href="https://github.com/ishmael-ausnoon/smart-lang-switcher/issues/new?template=wrong-word.yml" target="_blank" rel="noreferrer">แจ้งคำผิด</a>
         </div>
       </div>
     </footer>
