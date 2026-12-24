@@ -1,0 +1,59 @@
+use sls::config::{AppConfig, Lang};
+use sls::core::bench::run_benchmark;
+use sls::core::detector::LanguageDetector;
+use sls::core::guards::{code_guard_reason, is_snake_case, is_valid_camelcase};
+use sls::core::keymap::{convert_selection_text, convert_text_pair};
+
+#[test]
+fn benchmark_suite_passes_100_percent() {
+    let cfg = AppConfig::default();
+    let report = run_benchmark(&cfg);
+    assert_eq!(
+        report.passed,
+        report.total,
+        "benchmark failures:\n{}",
+        report.failures.join("\n")
+    );
+}
+
+#[test]
+fn code_guards_protect_common_tokens() {
+    let cfg = AppConfig::default();
+    let det = LanguageDetector::new(&cfg);
+    assert!(is_snake_case("user_profile_id"));
+    assert!(is_valid_camelcase("getUserName", &det.dict));
+    assert!(code_guard_reason("https://github.com/ishmael-ausnoon", true, &det.dict).is_some());
+    assert!(code_guard_reason("hello@example.com", true, &det.dict).is_some());
+    assert!(code_guard_reason("--install-startup", true, &det.dict).is_some());
+    assert!(code_guard_reason("0xDEADBEEF", true, &det.dict).is_some());
+    assert!(code_guard_reason("C:\\Windows\\System32", true, &det.dict).is_some());
+}
+
+#[test]
+fn bidirectional_text_conversion_roundtrip() {
+    let (en, th) = convert_text_pair("l;ylfu", Lang::En);
+    assert_eq!(en, "l;ylfu");
+    assert_eq!(th, "สวัสดี");
+
+    let (sel_th, lang_th) = convert_selection_text("l;ylfu");
+    assert_eq!(lang_th, Lang::Th);
+    assert_eq!(sel_th, "สวัสดี");
+
+    let (sel_en, lang_en) = convert_selection_text("้ำสสน");
+    assert_eq!(lang_en, Lang::En);
+    assert_eq!(sel_en, "hello");
+}
+
+#[test]
+fn compact_dict_contains_core_words_and_prefixes() {
+    let cfg = AppConfig::default();
+    let det = LanguageDetector::new(&cfg);
+    assert!(det.dict.base_th().len() >= 60_000);
+    assert!(det.dict.base_en().len() >= 15_000);
+    assert!(det.dict.contains_th("สวัสดี"));
+    assert!(det.dict.contains_th("หีบ"));
+    assert!(det.dict.contains_en("super"));
+    assert!(det.dict.contains_en("select"));
+    assert!(det.dict.has_th_prefix("สวัส"));
+    assert!(det.dict.has_en_prefix("supp"));
+}

@@ -1,0 +1,80 @@
+# Smart Lang Switcher (sls) v1.0.0 — ตัวอย่างไฟล์ตั้งค่า
+# คัดลอกไปไว้ที่ %APPDATA%\SmartLangSwitcher\config.toml (โปรแกรมจะสร้างให้เองอัตโนมัติ)
+
+# โหมดหลัก: "zero_switch" | "en_default" | "th_default" | "manual"
+mode = "zero_switch"
+
+# เกราะกันคำอายก่อนขึ้นจอ (Pre-Screen Sensitive Shield — Zero-Flash)
+sensitive_shield = true
+# เมื่อกด Space/Enter/หยุดพิมพ์ตรงคำที่กัก: "convert_en" | "flush_th"
+shield_action_on_end = "convert_en"
+shield_idle_ms = 1200
+
+# พฤติกรรมการตรวจจับและสลับภาษา
+midword_autofix = true
+retro_fix_prev = true
+per_window_memory = true
+pause_on_fullscreen = true
+barcode_guard = true
+code_guard = true
+password_field_guard = true
+
+# Mini OSD: "caret" | "bottom_right" | "off"
+osd_mode = "caret"
+
+# ปุ่มลัดเพิ่มเติม
+enable_shift_backspace = true
+enable_shift_capslock = true
+hotkey = "F9" # "F8" | "F9" | "F10" | "Pause" | "Ctrl+Alt+Space"
+
+# ความไวการตรวจจับ
+min_chars = 3
+word_idle_ms = 550
+
+# การกลับภาษาหลัก (เฉพาะโหมด en_default / th_default)
+return_on_enter = true
+return_on_space = false
+return_on_idle = true
+return_idle_sec = 3.0
+return_only_if_auto = true
+
+# วิธีสลับภาษา Windows: "auto" | "grave" | "alt_shift" | "win_space"
+switch_method = "auto"
+# วิธีสำรอง (สำหรับ Chrome / LINE / WinUI 3): "grave" | "alt_shift" | "win_space" | "none"
+fallback_shortcut = "grave"
+
+# กฎ Pre-Screen Shield (คำไทย=ตัวอักษรไทยถัดไปที่อนุญาต คั่นด้วย ,)
+# ครอบคลุมทั้งพิมพ์เล็ก (super/select) และ Shift/Caps (SUPER/SELECT)
+shield_rules = [
+    "หี=บ",
+    "หำ=",
+    "ฆี=บ",
+    "ฆำ=",
+    "ฆ๊=",
+    "ฆฎ=",
+]
+
+# คำยกเว้นเพิ่มเติม (ห้ามสลับ)
+whitelist = []
+
+# กฎแยกตามโปรแกรม (โหมด: zero_switch | en_default | th_default | manual | ignore)
+[per_app_rules]
+"cmd.exe" = "ignore"
+"powershell.exe" = "ignore"
+"pwsh.exe" = "ignore"
+"windowsterminal.exe" = "ignore"
+"wt.exe" = "ignore"
+"bash.exe" = "ignore"
+"mintty.exe" = "ignore"
+"keepass.exe" = "ignore"
+"1password.exe" = "ignore"
+"bitwarden.exe" = "ignore"
+"enpass.exe" = "ignore"
+"dashlane.exe" = "ignore"
+"valorant.exe" = "ignore"
+"valorant-win64-shipping.exe" = "ignore"
+"cs2.exe" = "ignore"
+"dota2.exe" = "ignore"
+"leagueoflegends.exe" = "ignore"
+"code.exe" = "en_default"
+"pycharm64.exe" = "en_default"

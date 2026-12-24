@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+*.spec
+
+# Rust (upcoming production build)
+target/
+dict/generated/
+
+# Local config / dictionaries
+config.json
+user_th.txt
+user_en.txt
+dict_th.txt
+dict_en.txt
+
+# Editors & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
