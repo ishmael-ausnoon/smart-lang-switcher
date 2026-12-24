@@ -163,7 +163,10 @@ smart-lang-switcher/
    .\scripts\build-release.ps1
    ```
    *(สคริปต์จะตรวจทั้ง `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --release`, `--bench` และต้องไม่มี False Positive ในคลังคำไทย 62,000+ คำ)*
-3. หากพบคำที่สลับผิดหรือตกหล่น สามารถเปิด **GitHub Issue** แจ้งคำต้นทางและบริบทแอปที่ใช้งานได้เลย (ดูรายละเอียดพิมพ์เขียวเชิงเทคนิคเพิ่มเติมได้ที่ [docs/plan.md](docs/plan.md))
+3. หากพบคำที่สลับผิดหรือตกหล่น สามารถแจ้งได้ทันทีโดยไม่ต้องส่งข้อมูลออกเบื้องหลัง (Zero Network — โปรแกรมแค่เปิด Browser เฉพาะตอนคุณกดเอง):
+   - **GitHub Issue (แนะนำ):** คลิกขวาไอคอน System Tray → **`รายงานคำผิด (GitHub)`** ระบบจะเติมคำที่เพิ่งสลับผิด (mask คำเสี่ยงอัตโนมัติ), โหมด, เวอร์ชัน และชื่อ `.exe` ให้ตรวจก่อนกดส่ง และมีบอท GitHub Actions รัน `sls --sim` ช่วยติดป้าย `verified-bug` / `cannot-reproduce` อัตโนมัติ
+   - **Google Form (สำหรับคนไม่มี GitHub):** ใส่ลิงก์ `https://...` ใน `google_form_url` ของ `config.toml` (รองรับ placeholder `{typed}`, `{output}`, `{direction}`, `{mode}`, `{app}`, `{version}`) เพื่อเปิดเมนู **`รายงานคำผิด (Google Form)...`** ใน System Tray
+   *(ดูรายละเอียดพิมพ์เขียวเชิงเทคนิคเพิ่มเติมได้ที่ [docs/plan.md](docs/plan.md))*
 
 ---
 

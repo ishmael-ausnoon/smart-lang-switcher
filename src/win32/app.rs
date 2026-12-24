@@ -8,14 +8,16 @@ use crate::win32::startup;
 use crate::win32::to_wide;
 use crate::win32::tray::{
     show_about_box, TrayIcon, TrayVisualState, ID_ABOUT, ID_MODE_EN, ID_MODE_MANUAL, ID_MODE_TH,
-    ID_MODE_ZERO, ID_OPEN_CONFIG, ID_OPEN_DATA_DIR, ID_QUIT, ID_RELOAD_CONFIG, ID_TOGGLE,
-    ID_TOGGLE_OSD, ID_TOGGLE_SHIELD, ID_TOGGLE_STARTUP, ID_TOGGLE_TERMINALS, WM_TRAYICON,
+    ID_MODE_ZERO, ID_OPEN_CONFIG, ID_OPEN_DATA_DIR, ID_QUIT, ID_RELOAD_CONFIG, ID_REPORT_GITHUB,
+    ID_REPORT_GOOGLE_FORM, ID_TOGGLE, ID_TOGGLE_OSD, ID_TOGGLE_SHIELD, ID_TOGGLE_STARTUP,
+    ID_TOGGLE_TERMINALS, WM_TRAYICON,
 };
 use crate::win32::worker::{run_worker_loop, UiEvent, WorkerTask};
 use sls::config::{
     config_dir, load_extra_words, AppConfig, AppMode, OsdMode, APP_NAME, APP_VERSION,
 };
 use sls::core::detector::LanguageDetector;
+use sls::core::feedback::{build_github_issue_url, build_google_form_url, FeedbackDraft};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver};
@@ -431,6 +433,32 @@ fn handle_menu_command(ctx: &mut AppCtx, id: usize) {
             shell_open(&d.to_string_lossy());
         }
         ID_RELOAD_CONFIG => reload_into_ctx(ctx),
+        ID_REPORT_GITHUB => {
+            let draft = if let Ok(st) = ctx.shared.lock() {
+                st.last_feedback
+                    .clone()
+                    .unwrap_or_else(|| FeedbackDraft::empty(st.config.mode))
+            } else {
+                return;
+            };
+            let url = build_github_issue_url(&draft);
+            shell_open(&url);
+        }
+        ID_REPORT_GOOGLE_FORM => {
+            let (form_url, draft) = if let Ok(st) = ctx.shared.lock() {
+                (
+                    st.config.google_form_url.clone(),
+                    st.last_feedback
+                        .clone()
+                        .unwrap_or_else(|| FeedbackDraft::empty(st.config.mode)),
+                )
+            } else {
+                return;
+            };
+            if let Some(url) = build_google_form_url(&form_url, &draft) {
+                shell_open(&url);
+            }
+        }
         ID_ABOUT => {
             let (th_tot, en_tot) = if let Ok(st) = ctx.shared.lock() {
                 let (tb, tu, eb, eu) = st.detector.dict.stats();
@@ -477,12 +505,13 @@ unsafe extern "system" fn host_wnd_proc(
             }
             WM_TRAYICON => {
                 if (lparam as u32) == WM_RBUTTONUP {
-                    let (enabled, cfg_copy) = if let Ok(st) = ctx.shared.lock() {
-                        (st.enabled, st.config.clone())
+                    let (enabled, cfg_copy, last_fb) = if let Ok(st) = ctx.shared.lock() {
+                        (st.enabled, st.config.clone(), st.last_feedback.clone())
                     } else {
                         return 0;
                     };
-                    ctx.tray.show_context_menu(enabled, &cfg_copy);
+                    ctx.tray
+                        .show_context_menu(enabled, &cfg_copy, last_fb.as_ref());
                 }
                 return 0;
             }

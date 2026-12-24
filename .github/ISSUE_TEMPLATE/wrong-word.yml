@@ -1,0 +1,83 @@
+name: รายงานคำที่สลับผิด / หลอน (Wrong Word)
+description: แจ้งคำที่ Smart Lang Switcher สลับภาษาผิด หรือตัดคำหลอน (บอทจะรัน sls --sim ตรวจสอบให้อัตโนมัติ)
+title: "[wrong-word] "
+labels: ["wrong-word"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **คำเตือนด้านความเป็นส่วนตัว:** กรุณา **อย่าส่ง** รหัสผ่าน, ข้อมูลผู้ป่วย, เลขบัตรประชาชน หรือข้อความลับส่วนบุคคลลงใน Issue นี้ (ใช้แค่คำสั้นๆ ที่สลับผิดก็เพียงพอครับ)
+        >
+        > หากเป็นคำเฉพาะงานที่อยากยกเว้นแค่เครื่องตัวเอง สามารถเพิ่มในไฟล์ `user_th.txt` / `user_en.txt` ได้ทันที
+
+  - type: input
+    id: typed_text
+    attributes:
+      label: คำที่พิมพ์ตั้งต้น (คีย์ที่กดจริง)
+      description: ใส่คำเดียวสั้นๆ ที่พิมพ์ก่อนระบบสลับให้ (เช่น `คำหารือ` หรือ `mflv[`)
+      placeholder: เช่น คำหารือ
+    validations:
+      required: true
+
+  - type: input
+    id: wrong_output
+    attributes:
+      label: ผลลัพธ์ที่ระบบสลับผิด (แสดงบนจอจริง)
+      description: ผลลัพธ์ที่ sls.exe แปลงให้ผิด
+      placeholder: เช่น คำskinv
+    validations:
+      required: true
+
+  - type: input
+    id: expected_output
+    attributes:
+      label: ผลลัพธ์ที่ควรจะเป็น (ถ้าไม่ควรสลับให้ใส่เหมือนคำตั้งต้น)
+      placeholder: เช่น คำหารือ
+    validations:
+      required: false
+
+  - type: dropdown
+    id: direction
+    attributes:
+      label: ทิศทางภาษาตอนเริ่มพิมพ์
+      options:
+        - "TH -> EN"
+        - "EN -> TH"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: โหมดที่ใช้งาน
+      options:
+        - zero_switch
+        - en_default
+        - th_default
+        - manual
+    validations:
+      required: true
+
+  - type: input
+    id: app
+    attributes:
+      label: โปรแกรมที่ใช้งาน (.exe)
+      placeholder: เช่น WindowsTerminal.exe, chrome.exe, LINE.exe
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: เวอร์ชัน Smart Lang Switcher
+      placeholder: เช่น 1.0.3
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: รายละเอียดเพิ่มเติม
+      placeholder: เช่น พิมพ์ติดกันโดยไม่เว้นวรรค หรือกด Enter/Space
+    validations:
+      required: false

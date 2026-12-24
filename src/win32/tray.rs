@@ -1,6 +1,7 @@
 use crate::win32::startup;
 use crate::win32::to_wide;
 use sls::config::{AppConfig, AppMode, OsdMode, APP_AUTHOR, APP_NAME, APP_ORG, APP_VERSION};
+use sls::core::feedback::FeedbackDraft;
 use std::ptr;
 use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::UI::Shell::{
@@ -28,6 +29,8 @@ pub const ID_TOGGLE_TERMINALS: usize = 1023;
 pub const ID_OPEN_CONFIG: usize = 1030;
 pub const ID_OPEN_DATA_DIR: usize = 1031;
 pub const ID_RELOAD_CONFIG: usize = 1032;
+pub const ID_REPORT_GITHUB: usize = 1035;
+pub const ID_REPORT_GOOGLE_FORM: usize = 1036;
 pub const ID_ABOUT: usize = 1040;
 pub const ID_QUIT: usize = 1099;
 
@@ -98,7 +101,12 @@ impl TrayIcon {
         nid
     }
 
-    pub fn show_context_menu(&self, enabled: bool, config: &AppConfig) {
+    pub fn show_context_menu(
+        &self,
+        enabled: bool,
+        config: &AppConfig,
+        last_feedback: Option<&FeedbackDraft>,
+    ) {
         unsafe {
             let menu = CreatePopupMenu();
             if menu.is_null() {
@@ -172,6 +180,31 @@ impl TrayIcon {
             append_str(menu, MF_STRING, ID_OPEN_CONFIG, "เปิดไฟล์ config.toml");
             append_str(menu, MF_STRING, ID_OPEN_DATA_DIR, "เปิดโฟลเดอร์คำศัพท์ / ตั้งค่า");
             append_str(menu, MF_STRING, ID_RELOAD_CONFIG, "Reload Config");
+            AppendMenuW(menu, MF_SEPARATOR, 0, ptr::null());
+
+            let gh_label = match last_feedback {
+                Some(fb) if !fb.typed_text.is_empty() => {
+                    format!("รายงานคำผิด (GitHub): {}", fb.preview_label())
+                }
+                _ => "รายงานคำผิด / แจ้งบั๊ก (GitHub Issue)...".to_string(),
+            };
+            append_str(menu, MF_STRING, ID_REPORT_GITHUB, &gh_label);
+            let has_gform = config.google_form_url.trim().starts_with("https://");
+            if has_gform {
+                append_str(
+                    menu,
+                    MF_STRING,
+                    ID_REPORT_GOOGLE_FORM,
+                    "รายงานคำผิด (Google Form)...",
+                );
+            } else {
+                append_str(
+                    menu,
+                    MF_STRING | MF_GRAYED,
+                    ID_REPORT_GOOGLE_FORM,
+                    "รายงานคำผิด (ตั้งค่า google_form_url ใน config.toml)",
+                );
+            }
             AppendMenuW(menu, MF_SEPARATOR, 0, ptr::null());
 
             append_str(menu, MF_STRING, ID_ABOUT, "เกี่ยวกับ (About)");

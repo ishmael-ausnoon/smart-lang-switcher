@@ -59,6 +59,11 @@ shield_rules = [
 # คำยกเว้นเพิ่มเติม (ห้ามสลับ)
 whitelist = []
 
+# ลิงก์ Google Form สำรองสำหรับแจ้งคำผิด (กรณีไม่มีบัญชี GitHub)
+# รองรับ placeholder: {typed}, {output}, {direction}, {mode}, {app}, {version}
+# ต้องขึ้นต้นด้วย https:// เท่านั้น — ปล่อยว่างไว้ถ้าใช้เฉพาะ GitHub Issue
+google_form_url = ""
+
 # กฎแยกตามโปรแกรม (โหมด: zero_switch | en_default | th_default | manual | ignore)
 [per_app_rules]
 "cmd.exe" = "ignore"

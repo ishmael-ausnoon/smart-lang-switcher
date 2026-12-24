@@ -1,0 +1,121 @@
+name: Verify Wrong-Word Issue
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    if: contains(github.event.issue.labels.*.name, 'wrong-word')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build sls CLI simulator
+        run: cargo build --release --locked
+
+      - name: Reproduce with sls --sim and label issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, tempfile
+
+          body = os.environ.get("ISSUE_BODY", "")
+          issue_num = os.environ["ISSUE_NUMBER"]
+          repo = os.environ["REPO"]
+
+          def extract_field(heading_prefix):
+              pattern = rf"### {re.escape(heading_prefix)}.*?\r?\n\r?\n(.*?)(?=\r?\n### |\Z)"
+              m = re.search(pattern, body, re.DOTALL)
+              if not m:
+                  return ""
+              val = m.group(1).strip()
+              if val == "_No response_":
+                  return ""
+              return val
+
+          typed = extract_field("คำที่พิมพ์ตั้งต้น")
+          wrong = extract_field("ผลลัพธ์ที่ระบบสลับผิด")
+          expected = extract_field("ผลลัพธ์ที่ควรจะเป็น")
+          direction = extract_field("ทิศทางภาษาตอนเริ่มพิมพ์")
+
+          def ensure_label(name, color, desc):
+              subprocess.run(
+                  ["gh", "label", "create", name, "--repo", repo, "--color", color, "--description", desc, "--force"],
+                  check=False,
+              )
+
+          ensure_label("verified-bug", "D93F0B", "Reproduced by automated sls --sim check")
+          ensure_label("cannot-reproduce", "BFDADC", "Could not reproduce on latest main with sls --sim")
+
+          if not typed or len(typed) > 64 or "\n" in typed or "\r" in typed:
+              comment = (
+                  "### ผลตรวจอัตโนมัติ (`sls --sim`)\n"
+                  "ไม่สามารถรันจำลองได้อัตโนมัติ (ช่อง `คำที่พิมพ์ตั้งต้น` ว่าง, ยาวเกิน 64 ตัวอักษร, หรือมีหลายบรรทัด) "
+                  "— ผู้ดูแลจะตรวจสอบด้วยตนเองครับ"
+              )
+              add_label, rm_label = "cannot-reproduce", "verified-bug"
+          else:
+              start_lang = "en" if direction.startswith("EN") else "th"
+              proc = subprocess.run(
+                  ["./target/release/sls", "--sim", typed, "--lang", start_lang],
+                  capture_output=True,
+                  text=True,
+                  timeout=10,
+              )
+              out_lines = proc.stdout.splitlines()
+              actual = ""
+              end_lang = ""
+              for line in out_lines:
+                  if line.startswith("Output   : "):
+                      actual = line[len("Output   : "):]
+                  elif line.startswith("End Lang : "):
+                      end_lang = line[len("End Lang : "):]
+
+              if actual == wrong and wrong != "":
+                  add_label, rm_label = "verified-bug", "cannot-reproduce"
+                  status = "ยืนยันว่าสลับตรงตามที่แจ้ง (`verified-bug`)"
+              elif expected and actual != expected:
+                  add_label, rm_label = "verified-bug", "cannot-reproduce"
+                  status = "ผลจำลองไม่ตรงกับผลลัพธ์ที่คาดหวัง (`verified-bug`)"
+              else:
+                  add_label, rm_label = "cannot-reproduce", "verified-bug"
+                  status = "ไม่สามารถทำซ้ำปัญหาได้บนโค้ดล่าสุด (`cannot-reproduce` — อาจแก้แล้วในเวอร์ชันล่าสุดหรือข้อมูลไม่ตรง)"
+
+              comment = (
+                  f"### ผลตรวจอัตโนมัติ (`sls --sim` บน `main`)\n"
+                  f"- **สถานะ:** {status}\n"
+                  f"- **Input (`{start_lang.upper()}`):** `{typed}`\n"
+                  f"- **Output จริง:** `{actual}` (`{end_lang}`)\n"
+                  f"- **ที่ผู้แจ้งรายงาน:** `{wrong}`\n"
+                  f"{f'- **ที่คาดหวัง:** `{expected}`' if expected else ''}\n\n"
+                  f"_หมายเหตุ: บอทนี้ช่วยคัดกรองเบื้องต้นเท่านั้น ไม่ได้แก้โค้ดหรือพจนานุกรมอัตโนมัติ การเปลี่ยนแปลงต้องผ่านการรีวิวและชุดทดสอบทั้งหมดก่อนเสมอ_"
+              )
+
+          subprocess.run(
+              ["gh", "issue", "edit", issue_num, "--repo", repo, "--add-label", add_label, "--remove-label", rm_label],
+              check=False,
+          )
+          with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as tf:
+              tf.write(comment)
+              tf_path = tf.name
+          try:
+              subprocess.run(
+                  ["gh", "issue", "comment", issue_num, "--repo", repo, "--body-file", tf_path],
+                  check=True,
+              )
+          finally:
+              os.unlink(tf_path)
+          PY

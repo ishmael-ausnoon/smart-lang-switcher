@@ -4,6 +4,7 @@ use crate::win32::layout::{cancel_pending_layout, request_layout};
 use crate::win32::worker::{UiEvent, WorkerTask};
 use sls::config::{is_terminal_exe, AppConfig, AppMode, Lang, ShieldEndAction};
 use sls::core::detector::{Confidence, LanguageDetector};
+use sls::core::feedback::FeedbackDraft;
 use sls::core::guards::BurstGuard;
 use sls::core::keymap::{
     adjust_tail_for_leading_attach, convert_strokes, count_visible_backspaces, is_mapped_vk,
@@ -57,6 +58,7 @@ pub struct SharedState {
     pub word_history: Vec<WordRecord>,
     pub manual_fix_depth: usize,
     pub last_autofix: Option<UndoRecord>,
+    pub last_feedback: Option<FeedbackDraft>,
     pub session_undo_blacklist: HashSet<(String, Lang, String)>,
 
     pub window_lang_mem: HashMap<isize, Lang>,
@@ -90,6 +92,7 @@ impl SharedState {
             word_history: Vec::with_capacity(8),
             manual_fix_depth: 0,
             last_autofix: None,
+            last_feedback: None,
             session_undo_blacklist: HashSet::new(),
             window_lang_mem: HashMap::new(),
             prev_lang_hint: None,
@@ -142,6 +145,19 @@ impl SharedState {
         self.manual_fix_depth = 0;
         self.last_autofix = None;
         self.prev_lang_hint = None;
+    }
+
+    #[inline]
+    fn record_autofix(&mut self, rec: UndoRecord) {
+        self.last_feedback = Some(FeedbackDraft::from_autofix(
+            &self.detector.shield,
+            &rec.app,
+            rec.src_lang,
+            &rec.old_text,
+            &rec.new_text,
+            self.config.mode,
+        ));
+        self.last_autofix = Some(rec);
     }
 
     #[inline]
@@ -514,7 +530,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         if fg.hwnd != 0 {
                             st.window_lang_mem.insert(fg.hwnd, target_lang);
                         }
-                        st.last_autofix = Some(UndoRecord {
+                        st.record_autofix(UndoRecord {
                             app: fg.exe_name.clone(),
                             src_lang: pend,
                             old_text: old_raw.clone(),
@@ -565,7 +581,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         if fg.hwnd != 0 {
                             st.window_lang_mem.insert(fg.hwnd, target_lang);
                         }
-                        st.last_autofix = Some(UndoRecord {
+                        st.record_autofix(UndoRecord {
                             app: fg.exe_name.clone(),
                             src_lang: pend,
                             old_text: ts.old_tail.clone(),
@@ -671,7 +687,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         st.window_lang_mem.insert(fg.hwnd, Lang::En);
                     }
                     if vk == VK_SPACE {
-                        st.last_autofix = Some(UndoRecord {
+                        st.record_autofix(UndoRecord {
                             app: fg.exe_name.clone(),
                             src_lang: Lang::Th,
                             old_text: th_raw,
@@ -785,7 +801,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                 trailing_sep: " ",
                                 was_auto_fixed: true,
                             });
-                            st.last_autofix = Some(UndoRecord {
+                            st.record_autofix(UndoRecord {
                                 app: fg.exe_name.clone(),
                                 src_lang: lang,
                                 old_text: old_raw.clone(),
@@ -868,8 +884,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             st.pending_until_ms = now + 240;
                             request_layout(target_lang);
                         }
-                        st.last_autofix = if vk == VK_SPACE {
-                            Some(UndoRecord {
+                        if vk == VK_SPACE {
+                            st.record_autofix(UndoRecord {
                                 app: fg.exe_name.clone(),
                                 src_lang: lang,
                                 old_text: ts.old_tail.clone(),
@@ -877,10 +893,10 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                 trailing_sep: " ",
                                 is_shield: false,
                                 extra_strokes: Vec::new(),
-                            })
+                            });
                         } else {
-                            None
-                        };
+                            st.last_autofix = None;
+                        }
                         st.send_task(WorkerTask::FixAndSwitch {
                             backspaces,
                             new_text: ts.new_tail,
@@ -994,7 +1010,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             if default_lang.is_some() && default_lang != Some(Lang::En) {
                                 st.auto_switched_away = true;
                             }
-                            st.last_autofix = Some(UndoRecord {
+                            st.record_autofix(UndoRecord {
                                 app: fg.exe_name.clone(),
                                 src_lang: Lang::Th,
                                 old_text: th_raw,
@@ -1106,7 +1122,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                     st.auto_switched_away = true;
                                 }
                             }
-                            st.last_autofix = Some(UndoRecord {
+                            st.record_autofix(UndoRecord {
                                 app: fg.exe_name.clone(),
                                 src_lang: lang,
                                 old_text: old_raw.clone(),
@@ -1170,7 +1186,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                     st.auto_switched_away = true;
                                 }
                             }
-                            st.last_autofix = Some(UndoRecord {
+                            st.record_autofix(UndoRecord {
                                 app: fg.exe_name.clone(),
                                 src_lang: lang,
                                 old_text: ts.old_tail.clone(),
@@ -1274,7 +1290,7 @@ pub fn run_timer_watchdog(
                         if hwnd != 0 {
                             st.window_lang_mem.insert(hwnd, Lang::En);
                         }
-                        st.last_autofix = Some(UndoRecord {
+                        st.record_autofix(UndoRecord {
                             app: String::new(),
                             src_lang: Lang::Th,
                             old_text: th_raw,
@@ -1358,7 +1374,7 @@ pub fn run_timer_watchdog(
                                         st.auto_switched_away = true;
                                     }
                                 }
-                                st.last_autofix = Some(UndoRecord {
+                                st.record_autofix(UndoRecord {
                                     app: fg.exe_name,
                                     src_lang: buf_lang,
                                     old_text: old_raw.clone(),
@@ -1407,7 +1423,7 @@ pub fn run_timer_watchdog(
                                         st.auto_switched_away = true;
                                     }
                                 }
-                                st.last_autofix = Some(UndoRecord {
+                                st.record_autofix(UndoRecord {
                                     app: fg.exe_name,
                                     src_lang: buf_lang,
                                     old_text: ts.old_tail.clone(),
