@@ -116,6 +116,9 @@ pub fn run(background: bool) -> i32 {
         return 1;
     }
     let _ = APP_HWND.set(hwnd as isize);
+    if let Ok(mut st) = shared.lock() {
+        st.host_hwnd = hwnd as isize;
+    }
 
     let osd = MiniOsd::create();
     let mut tray = TrayIcon::new(hwnd);
@@ -311,6 +314,7 @@ fn reload_into_ctx(ctx: &mut AppCtx) {
         st.detector.reload_config(&new_cfg);
         st.detector.dict.set_user_words(usr_th, usr_en);
         st.config = new_cfg;
+        st.grave_is_toggle = crate::win32::layout::is_grave_toggle_key();
         st.context_cache.invalidate();
         let (v, t) = visual_and_tip(st.enabled, st.config.mode);
         (v, t, st.config.osd_mode)

@@ -7,20 +7,22 @@ use sls::core::guards::BurstGuard;
 use sls::core::keymap::{
     convert_strokes, is_mapped_vk, KeyStroke, VK_BACK, VK_CAPITAL, VK_CONTROL, VK_DELETE, VK_DOWN,
     VK_END, VK_ESCAPE, VK_F10, VK_F8, VK_F9, VK_HOME, VK_LEFT, VK_LSHIFT, VK_LWIN, VK_MENU,
-    VK_NEXT, VK_PAUSE, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE,
-    VK_TAB, VK_UP,
+    VK_NEXT, VK_OEM_3, VK_PAUSE, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_RWIN, VK_SHIFT,
+    VK_SPACE, VK_TAB, VK_UP,
 };
 use sls::core::shield::ShieldDecision;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetKeyState};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, KBDLLHOOKSTRUCT, LLKHF_INJECTED, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
-    WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN,
+    CallNextHookEx, PostMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    WM_APP, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN,
 };
+
+const WM_UI_EVENT: u32 = WM_APP + 2;
 
 pub struct WordRecord {
     pub raw_en: String,
@@ -65,8 +67,8 @@ pub struct SharedState {
     pub auto_switched_away: bool,
     pub pending_lang: Option<Lang>,
     pub pending_until_ms: u64,
-    pub shift_left_down: bool,
-    pub shift_right_down: bool,
+    pub grave_is_toggle: bool,
+    pub host_hwnd: isize,
     pub burst_guard: BurstGuard,
 
     pub task_tx: Option<SyncSender<WorkerTask>>,
@@ -97,8 +99,8 @@ impl SharedState {
             auto_switched_away: false,
             pending_lang: None,
             pending_until_ms: 0,
-            shift_left_down: false,
-            shift_right_down: false,
+            grave_is_toggle: crate::win32::layout::is_grave_toggle_key(),
+            host_hwnd: 0,
             burst_guard: BurstGuard::default(),
             task_tx: None,
             ui_tx: None,
@@ -138,6 +140,11 @@ impl SharedState {
     fn send_ui(&self, evt: UiEvent) {
         if let Some(tx) = &self.ui_tx {
             let _ = tx.try_send(evt);
+        }
+        if self.host_hwnd != 0 {
+            unsafe {
+                PostMessageW(self.host_hwnd as HWND, WM_UI_EVENT, 0, 0);
+            }
         }
     }
 
@@ -306,22 +313,11 @@ pub unsafe extern "system" fn keyboard_hook_proc(
     let is_injected = (kb.flags & LLKHF_INJECTED) != 0 || kb.dwExtraInfo == MAGIC_EXTRA_INFO;
     let msg = w_param as u32;
 
-    if !is_injected && matches!(vk, VK_LSHIFT | VK_RSHIFT | VK_SHIFT) {
-        if let Ok(mut st) = shared.try_lock() {
-            let down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
-            if vk == VK_LSHIFT {
-                st.shift_left_down = down;
-            } else if vk == VK_RSHIFT {
-                st.shift_right_down = down;
-            } else {
-                st.shift_left_down = down;
-                st.shift_right_down = down;
-            }
-        }
+    if is_injected || (msg != WM_KEYDOWN && msg != WM_SYSKEYDOWN) {
         return CallNextHookEx(std::ptr::null_mut(), n_code, w_param, l_param);
     }
 
-    if is_injected || (msg != WM_KEYDOWN && msg != WM_SYSKEYDOWN) {
+    if matches!(vk, VK_LSHIFT | VK_RSHIFT | VK_SHIFT) {
         return CallNextHookEx(std::ptr::null_mut(), n_code, w_param, l_param);
     }
 
@@ -332,6 +328,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
     if st.is_hotkey_match(vk) {
         st.enabled = !st.enabled;
         st.reset_sentence();
+        st.pending_lang = None;
+        st.auto_switched_away = false;
         st.send_ui(UiEvent::RefreshTray);
         return 1;
     }
@@ -344,9 +342,27 @@ pub unsafe extern "system" fn keyboard_hook_proc(
     let alt = (GetAsyncKeyState(VK_MENU as i32) as u16 & 0x8000) != 0;
     let win = (GetAsyncKeyState(VK_LWIN as i32) as u16 & 0x8000) != 0
         || (GetAsyncKeyState(VK_RWIN as i32) as u16 & 0x8000) != 0;
-    let shift_eff = st.shift_left_down
-        || st.shift_right_down
-        || (GetAsyncKeyState(VK_SHIFT as i32) as u16 & 0x8000) != 0;
+    // Always query live hardware shift state so a dropped KEYUP during layout switch
+    // can never leave Shift stuck ON.
+    let shift_eff = (GetAsyncKeyState(VK_SHIFT as i32) as u16 & 0x8000) != 0
+        || (GetAsyncKeyState(VK_LSHIFT as i32) as u16 & 0x8000) != 0
+        || (GetAsyncKeyState(VK_RSHIFT as i32) as u16 & 0x8000) != 0;
+
+    // Never swallow or pollute buffers on user-initiated language switch keys!
+    let is_grave_switch =
+        st.grave_is_toggle && vk == VK_OEM_3 && !shift_eff && !ctrl && !alt && !win;
+    let is_combo_switch = ((alt || ctrl) && shift_eff) || (win && vk == VK_SPACE);
+    if is_grave_switch || is_combo_switch {
+        st.reset_sentence();
+        st.pending_lang = None;
+        st.auto_switched_away = false;
+        st.burst_guard = BurstGuard::default();
+        let hwnd = st.last_hwnd;
+        if hwnd != 0 {
+            st.window_lang_mem.remove(&hwnd);
+        }
+        return CallNextHookEx(std::ptr::null_mut(), n_code, w_param, l_param);
+    }
 
     if ctrl || alt || win {
         st.reset_sentence();

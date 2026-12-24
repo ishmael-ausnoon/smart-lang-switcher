@@ -9,9 +9,9 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconFromResourceEx, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos,
-    MessageBoxW, SetForegroundWindow, TrackPopupMenu, HICON, LR_DEFAULTCOLOR, MB_ICONINFORMATION,
-    MB_OK, MF_CHECKED, MF_GRAYED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, TPM_BOTTOMALIGN,
-    TPM_LEFTALIGN, TPM_RIGHTBUTTON, WM_APP,
+    MessageBoxW, PostMessageW, SetForegroundWindow, TrackPopupMenu, HICON, LR_DEFAULTCOLOR,
+    MB_ICONINFORMATION, MB_OK, MF_CHECKED, MF_GRAYED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED,
+    TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RIGHTBUTTON, WM_APP, WM_NULL,
 };
 
 pub const WM_TRAYICON: u32 = WM_APP + 1;
@@ -182,6 +182,7 @@ impl TrayIcon {
                 self.hwnd,
                 ptr::null(),
             );
+            PostMessageW(self.hwnd, WM_NULL, 0, 0);
             DestroyMenu(menu);
         }
     }

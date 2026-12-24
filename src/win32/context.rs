@@ -55,7 +55,14 @@ impl ContextCache {
             focus_hwnd = gti.hwndFocus;
         }
 
-        let hkl = unsafe { GetKeyboardLayout(tid) } as usize;
+        let hkl = unsafe {
+            let focus_tid = if !focus_hwnd.is_null() {
+                GetWindowThreadProcessId(focus_hwnd, ptr::null_mut())
+            } else {
+                tid
+            };
+            GetKeyboardLayout(if focus_tid != 0 { focus_tid } else { tid })
+        } as usize;
         let primary = (hkl & 0xFFFF) & 0x03FF;
         let lang = match primary {
             0x1E => Some(Lang::Th),
@@ -99,7 +106,14 @@ pub fn query_live_foreground() -> (HWND, HWND, Option<Lang>, String) {
     if tid != 0 && unsafe { GetGUIThreadInfo(tid, &mut gti) } != 0 && !gti.hwndFocus.is_null() {
         focus_hwnd = gti.hwndFocus;
     }
-    let hkl = unsafe { GetKeyboardLayout(tid) } as usize;
+    let hkl = unsafe {
+        let focus_tid = if !focus_hwnd.is_null() {
+            GetWindowThreadProcessId(focus_hwnd, ptr::null_mut())
+        } else {
+            tid
+        };
+        GetKeyboardLayout(if focus_tid != 0 { focus_tid } else { tid })
+    } as usize;
     let primary = (hkl & 0xFFFF) & 0x03FF;
     let lang = match primary {
         0x1E => Some(Lang::Th),
