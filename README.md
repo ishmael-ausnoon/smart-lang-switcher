@@ -128,18 +128,25 @@ smart-lang-switcher/
 ├── Cargo.toml                 # Release profile (opt-level = "z", LTO, strip, panic = "abort")
 ├── build.rs                   # บีบอัดพจนานุกรมเป็น front-coded binary + ฝังไอคอน/manifest
 ├── config.example.toml        # ตัวอย่างไฟล์ตั้งค่าทั้งหมด
+├── CHANGELOG.md               # ประวัติการเปลี่ยนแปลงแต่ละเวอร์ชัน (v1.0.0–v1.0.6)
+├── CONTRIBUTING.md            # แนวทางการร่วมพัฒนาและแจ้งคำผิด
+├── index.html / styles.css / script.js  # หน้าเว็บไซต์โครงการ (GitHub Pages)
 ├── assets/                    # ไอคอนโล่ .ico (Active / Manual / Paused)
 ├── dict/                      # คลังคำศัพท์ไทย (~62k) และอังกฤษ (~17k)
 ├── src/
 │   ├── main.rs                # Entry point + CLI flags
 │   ├── lib.rs                 # Public library exports สำหรับ tests
 │   ├── config.rs              # โหลด/บันทึก %APPDATA%\SmartLangSwitcher\config.toml
-│   ├── core/                  # Pure Rust (Zero Win32): keymap, dict, shield, guards, detector, engine_sm, bench
+│   ├── core/                  # Pure Rust (Zero Win32): keymap, dict, shield, guards, detector, feedback, engine_sm, bench
 │   └── win32/                 # Windows-only: hook, worker, input, layout, context, clipboard, osd, tray, startup, single_instance
 ├── tests/                     # detector_tests, shield_zero_flash, false_positive_sweep, real_world_stress, torture_suite
 ├── scripts/                   # build-release.ps1, check-footprint.ps1
 └── docs/
-    ├── plan.md                # พิมพ์เขียวและสถาปัตยกรรม
+    ├── overview.md            # สรุปโครงการฉบับสมบูรณ์ (แนวคิด, ประโยชน์, เทคโนโลยี, ผลทดสอบ)
+    ├── architecture.md        # สถาปัตยกรรมเชิงเทคนิคและ data flow
+    ├── plan.md                # พิมพ์เขียวและแผนงาน
+    ├── handoff.md             # บันทึกสถานะล่าสุดสำหรับส่งต่องาน
+    ├── google-form-setup.md   # สคริปต์สร้าง Google Form Dropdown
     ├── open_source_th_en.md   # เปรียบเทียบโปรเจกต์ Open-Source ไทยและต่างประเทศ
     └── legacy/smart_lang_switcher.py  # ต้นแบบ Python v2.1 (Test Oracle)
 ```
