@@ -1,5 +1,6 @@
 use crate::win32::context::ContextCache;
 use crate::win32::input::MAGIC_EXTRA_INFO;
+use crate::win32::layout::{cancel_pending_layout, request_layout};
 use crate::win32::worker::{UiEvent, WorkerTask};
 use sls::config::{is_terminal_exe, AppConfig, AppMode, Lang, ShieldEndAction};
 use sls::core::detector::{Confidence, LanguageDetector};
@@ -200,7 +201,8 @@ impl SharedState {
             self.reset_buffer();
             self.word_history.clear();
             self.pending_lang = Some(u.src_lang);
-            self.pending_until_ms = now + 450;
+            self.pending_until_ms = now + 240;
+            request_layout(u.src_lang);
             self.prev_lang_hint = Some(u.src_lang);
             self.send_task(WorkerTask::UndoFix {
                 backspaces,
@@ -240,7 +242,8 @@ impl SharedState {
                 self.manual_fix_depth = 1;
                 self.reset_buffer();
                 self.pending_lang = Some(target_lang);
-                self.pending_until_ms = now + 450;
+                self.pending_until_ms = now + 240;
+                request_layout(target_lang);
                 self.prev_lang_hint = Some(target_lang);
                 self.send_task(WorkerTask::ManualFix {
                     backspaces: visible_len,
@@ -275,7 +278,8 @@ impl SharedState {
                 rebuild.push_str(r.trailing_sep);
             }
             self.pending_lang = Some(new_lang);
-            self.pending_until_ms = now + 450;
+            self.pending_until_ms = now + 240;
+            request_layout(new_lang);
             self.prev_lang_hint = Some(new_lang);
             self.send_task(WorkerTask::ManualFix {
                 backspaces,
@@ -330,6 +334,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
         st.reset_sentence();
         st.pending_lang = None;
         st.auto_switched_away = false;
+        cancel_pending_layout();
         st.send_ui(UiEvent::RefreshTray);
         return 1;
     }
@@ -357,6 +362,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
         st.pending_lang = None;
         st.auto_switched_away = false;
         st.burst_guard = BurstGuard::default();
+        cancel_pending_layout();
         let hwnd = st.last_hwnd;
         if hwnd != 0 {
             st.window_lang_mem.remove(&hwnd);
@@ -404,12 +410,14 @@ pub unsafe extern "system" fn keyboard_hook_proc(
 
     if fg.hwnd != st.last_hwnd {
         st.reset_sentence();
+        cancel_pending_layout();
         st.last_hwnd = fg.hwnd;
         if st.config.per_window_memory && mode == AppMode::ZeroSwitch {
             if let (Some(&mem_lang), Some(cur_lang)) = (st.window_lang_mem.get(&fg.hwnd), fg.lang) {
                 if mem_lang != cur_lang {
                     st.pending_lang = Some(mem_lang);
-                    st.pending_until_ms = now + 350;
+                    st.pending_until_ms = now + 240;
+                    request_layout(mem_lang);
                     st.send_task(WorkerTask::RestoreWindowLang(mem_lang));
                 }
             }
@@ -518,7 +526,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                     let vis_len = st.strokes.len().saturating_sub(st.shield_held_count);
                     st.reset_buffer();
                     st.pending_lang = Some(Lang::En);
-                    st.pending_until_ms = now + 500;
+                    st.pending_until_ms = now + 240;
+                    request_layout(Lang::En);
                     st.prev_lang_hint = if vk == VK_SPACE { Some(Lang::En) } else { None };
                     if fg.hwnd != 0 {
                         st.window_lang_mem.insert(fg.hwnd, Lang::En);
@@ -663,12 +672,14 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                 } else {
                                     st.auto_switched_away = true;
                                     st.pending_lang = Some(target_lang);
-                                    st.pending_until_ms = now + 450;
+                                    st.pending_until_ms = now + 240;
+                                    request_layout(target_lang);
                                 }
                             }
                         } else if mode == AppMode::ZeroSwitch {
                             st.pending_lang = Some(target_lang);
-                            st.pending_until_ms = now + 450;
+                            st.pending_until_ms = now + 240;
+                            request_layout(target_lang);
                         }
 
                         if res.confidence == Confidence::Shield {
@@ -892,7 +903,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
 
                             st.reset_buffer();
                             st.pending_lang = Some(target_lang);
-                            st.pending_until_ms = now + 500;
+                            st.pending_until_ms = now + 240;
+                            request_layout(target_lang);
                             st.prev_lang_hint = Some(target_lang);
                             if fg.hwnd != 0 {
                                 st.window_lang_mem.insert(fg.hwnd, target_lang);
@@ -945,7 +957,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
                             st.reset_buffer();
                             st.pending_lang = Some(target_lang);
-                            st.pending_until_ms = now + 500;
+                            st.pending_until_ms = now + 240;
+                            request_layout(target_lang);
                             st.prev_lang_hint = Some(target_lang);
                             if fg.hwnd != 0 {
                                 st.window_lang_mem.insert(fg.hwnd, target_lang);
@@ -1053,7 +1066,8 @@ pub fn run_timer_watchdog(
                         let hwnd = st.last_hwnd;
                         st.reset_buffer();
                         st.pending_lang = Some(Lang::En);
-                        st.pending_until_ms = now + 500;
+                        st.pending_until_ms = now + 240;
+                        request_layout(Lang::En);
                         st.prev_lang_hint = Some(Lang::En);
                         if hwnd != 0 {
                             st.window_lang_mem.insert(hwnd, Lang::En);
@@ -1127,7 +1141,8 @@ pub fn run_timer_watchdog(
                                 let def_l = mode.default_lang();
                                 st.reset_buffer();
                                 st.pending_lang = Some(target_lang);
-                                st.pending_until_ms = now + 450;
+                                st.pending_until_ms = now + 240;
+                                request_layout(target_lang);
                                 st.prev_lang_hint = Some(target_lang);
                                 if fg.hwnd != 0 {
                                     st.window_lang_mem.insert(fg.hwnd, target_lang);

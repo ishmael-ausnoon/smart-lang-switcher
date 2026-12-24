@@ -3,9 +3,34 @@ use crate::win32::input::send_shortcut;
 use crate::win32::to_wide;
 use sls::config::{FallbackShortcut, Lang, SwitchMethod};
 use std::ptr;
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::thread;
 use std::time::Duration;
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+
+static LAYOUT_GEN: AtomicU64 = AtomicU64::new(0);
+// 0 = none/cancelled, 1 = En, 2 = Th
+static DESIRED_LANG: AtomicU8 = AtomicU8::new(0);
+
+#[inline]
+fn encode_lang(lang: Lang) -> u8 {
+    match lang {
+        Lang::En => 1,
+        Lang::Th => 2,
+    }
+}
+
+#[inline]
+pub fn request_layout(target: Lang) -> u64 {
+    DESIRED_LANG.store(encode_lang(target), Ordering::Release);
+    LAYOUT_GEN.fetch_add(1, Ordering::AcqRel).wrapping_add(1)
+}
+
+#[inline]
+pub fn cancel_pending_layout() {
+    DESIRED_LANG.store(0, Ordering::Release);
+    LAYOUT_GEN.fetch_add(1, Ordering::AcqRel);
+}
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, REG_SZ,
 };
@@ -89,13 +114,43 @@ pub fn find_installed_hkl(target: Lang) -> Option<HKL> {
 }
 
 pub fn switch_os_layout(target: Lang, method: SwitchMethod, fallback: FallbackShortcut) -> bool {
+    let want = encode_lang(target);
+    let my_gen = LAYOUT_GEN.load(Ordering::Acquire);
+    let desired = DESIRED_LANG.load(Ordering::Acquire);
+    // Abort immediately if the user cancelled or a newer layout switch superseded this one.
+    if desired != 0 && desired != want {
+        return false;
+    }
+
     let (hwnd, focus_hwnd, curr_lang, _) = query_live_foreground();
     if curr_lang == Some(target) || hwnd.is_null() {
         return true;
     }
 
+    let still_valid = || {
+        LAYOUT_GEN.load(Ordering::Acquire) == my_gen
+            && matches!(DESIRED_LANG.load(Ordering::Acquire), d if d == want || d == 0)
+    };
+
+    let poll_until_target = |max_ms: u64| -> Option<bool> {
+        let steps = (max_ms / 8).max(1);
+        for _ in 0..steps {
+            thread::sleep(Duration::from_millis(8));
+            if !still_valid() {
+                return None; // cancelled / superseded
+            }
+            if query_live_foreground().2 == Some(target) {
+                return Some(true);
+            }
+        }
+        Some(false)
+    };
+
     match method {
         SwitchMethod::Auto => {
+            if !still_valid() {
+                return false;
+            }
             if let Some(hkl) = find_installed_hkl(target) {
                 unsafe {
                     if !focus_hwnd.is_null() {
@@ -106,33 +161,40 @@ pub fn switch_os_layout(target: Lang, method: SwitchMethod, fallback: FallbackSh
                     }
                 }
             }
-            thread::sleep(Duration::from_millis(110));
-            let (_, _, check, _) = query_live_foreground();
-            if check == Some(target) {
-                return true;
+            match poll_until_target(80) {
+                Some(true) => return true,
+                None => return false,
+                Some(false) => {}
             }
-            if fallback != FallbackShortcut::None {
+            if fallback != FallbackShortcut::None && still_valid() {
+                if query_live_foreground().2 == Some(target) {
+                    return true;
+                }
                 send_shortcut(fallback);
-                thread::sleep(Duration::from_millis(110));
-                let (_, _, check2, _) = query_live_foreground();
-                return check2 == Some(target);
+                return matches!(poll_until_target(80), Some(true));
             }
             false
         }
         SwitchMethod::Grave => {
+            if !still_valid() {
+                return false;
+            }
             send_shortcut(FallbackShortcut::Grave);
-            thread::sleep(Duration::from_millis(110));
-            query_live_foreground().2 == Some(target)
+            matches!(poll_until_target(80), Some(true))
         }
         SwitchMethod::AltShift => {
+            if !still_valid() {
+                return false;
+            }
             send_shortcut(FallbackShortcut::AltShift);
-            thread::sleep(Duration::from_millis(110));
-            query_live_foreground().2 == Some(target)
+            matches!(poll_until_target(80), Some(true))
         }
         SwitchMethod::WinSpace => {
+            if !still_valid() {
+                return false;
+            }
             send_shortcut(FallbackShortcut::WinSpace);
-            thread::sleep(Duration::from_millis(110));
-            query_live_foreground().2 == Some(target)
+            matches!(poll_until_target(80), Some(true))
         }
     }
 }

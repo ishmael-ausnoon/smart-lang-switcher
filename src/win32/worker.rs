@@ -94,9 +94,9 @@ pub fn run_worker_loop(
                 trailing_vk,
             } => {
                 send_replace_and_optional_key(backspaces, &new_text, trailing_vk);
-                let ok = switch_os_layout(Lang::En, switch_method, fallback);
-                if ok {
-                    if let Ok(mut st) = shared.lock() {
+                let _ok = switch_os_layout(Lang::En, switch_method, fallback);
+                if let Ok(mut st) = shared.lock() {
+                    if st.pending_lang == Some(Lang::En) {
                         st.pending_lang = None;
                     }
                 }
@@ -121,9 +121,9 @@ pub fn run_worker_loop(
                 } else {
                     target_lang
                 };
-                let ok = switch_os_layout(final_lang, switch_method, fallback);
+                let _ok = switch_os_layout(final_lang, switch_method, fallback);
                 if let Ok(mut st) = shared.lock() {
-                    if ok {
+                    if st.pending_lang == Some(final_lang) {
                         st.pending_lang = None;
                     }
                     if return_back {
