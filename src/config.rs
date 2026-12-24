@@ -137,6 +137,7 @@ pub struct AppConfig {
     pub barcode_guard: bool,
     pub code_guard: bool,
     pub password_field_guard: bool,
+    pub allow_in_terminals: bool,
     pub osd_mode: OsdMode,
     pub enable_shift_backspace: bool,
     pub enable_shift_capslock: bool,
@@ -194,6 +195,7 @@ impl Default for AppConfig {
             barcode_guard: true,
             code_guard: true,
             password_field_guard: true,
+            allow_in_terminals: false,
             osd_mode: OsdMode::Caret,
             enable_shift_backspace: true,
             enable_shift_capslock: true,
@@ -212,6 +214,20 @@ impl Default for AppConfig {
             per_app_rules,
         }
     }
+}
+
+pub const TERMINAL_EXES: &[&str] = &[
+    "windowsterminal.exe",
+    "wt.exe",
+    "cmd.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "bash.exe",
+    "mintty.exe",
+];
+
+pub fn is_terminal_exe(exe: &str) -> bool {
+    TERMINAL_EXES.iter().any(|t| t.eq_ignore_ascii_case(exe))
 }
 
 pub fn default_shield_rule_lines() -> Vec<String> {
@@ -268,7 +284,13 @@ impl AppConfig {
 
     pub fn effective_mode_for_app(&self, exe_lower: &str) -> Option<AppMode> {
         match self.effective_rule_for_app(exe_lower) {
-            Some(RuleMode::Ignore) => None,
+            Some(RuleMode::Ignore) => {
+                if self.allow_in_terminals && is_terminal_exe(exe_lower) {
+                    Some(self.mode)
+                } else {
+                    None
+                }
+            }
             Some(rule) => rule.app_mode(),
             None => Some(self.mode),
         }

@@ -24,6 +24,7 @@ pub const ID_MODE_MANUAL: usize = 1013;
 pub const ID_TOGGLE_SHIELD: usize = 1020;
 pub const ID_TOGGLE_OSD: usize = 1021;
 pub const ID_TOGGLE_STARTUP: usize = 1022;
+pub const ID_TOGGLE_TERMINALS: usize = 1023;
 pub const ID_OPEN_CONFIG: usize = 1030;
 pub const ID_OPEN_DATA_DIR: usize = 1031;
 pub const ID_RELOAD_CONFIG: usize = 1032;
@@ -153,6 +154,12 @@ impl TrayIcon {
                 ID_TOGGLE_OSD,
                 "แสดง Mini OSD",
                 config.osd_mode != OsdMode::Off,
+            );
+            append_check(
+                menu,
+                ID_TOGGLE_TERMINALS,
+                "ทำงานใน Terminal / CLI (WT, PS, CMD)",
+                config.allow_in_terminals,
             );
             append_check(
                 menu,

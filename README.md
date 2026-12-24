@@ -62,7 +62,7 @@ flowchart LR
 
 | ตัวชี้วัด | ผลจริง (Windows x64 Release) |
 | :--- | :--- |
-| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.53 MB`** (`1,609,216 bytes`) |
+| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.54 MB`** (`1,609,728 bytes`) |
 | หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.79 MB`** (Working Set `10.67 MB` รวม Win32 DLLs) |
 | ชุดทดสอบ Benchmark + Zero-Flash Shield (`--bench`) | **`53/53 (100.0%)`** |
 | False Positive Sweep — คลังคำไทย (PyThaiNLP) | **`0 / 62,055 คำ`** (`0%`) |
@@ -78,7 +78,7 @@ flowchart LR
 2. ดับเบิลคลิก `sls.exe` — ไอคอนโล่พร้อมจุดสถานะ (เขียว=Active / ส้ม=Manual / เทา=Paused) จะขึ้นที่ System Tray
 3. คลิกขวาที่ไอคอน System Tray เพื่อ:
    - สลับโหมด (`Zero-Switch` / `EN เป็นหลัก` / `TH เป็นหลัก` / `Manual`)
-   - เปิด/ปิด `Pre-Screen Shield`, `Mini OSD`, และ **`ทำงานอัตโนมัติพร้อม Windows`** (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` — ไม่ต้องใช้สิทธิ์ Admin)
+   - เปิด/ปิด `Pre-Screen Shield`, `Mini OSD`, **`ทำงานใน Terminal / CLI (WT, PS, CMD)`**, และ **`ทำงานอัตโนมัติพร้อม Windows`** (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` — ไม่ต้องใช้สิทธิ์ Admin)
    - เปิด `config.toml` / โฟลเดอร์คำศัพท์ส่วนตัว (`user_th.txt`, `user_en.txt`) / `Reload Config` / `เกี่ยวกับ (About)`
 
 ### วิธีที่ 2: Build จากซอร์สโค้ด

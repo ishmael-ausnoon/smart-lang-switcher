@@ -9,7 +9,7 @@ use crate::win32::to_wide;
 use crate::win32::tray::{
     show_about_box, TrayIcon, TrayVisualState, ID_ABOUT, ID_MODE_EN, ID_MODE_MANUAL, ID_MODE_TH,
     ID_MODE_ZERO, ID_OPEN_CONFIG, ID_OPEN_DATA_DIR, ID_QUIT, ID_RELOAD_CONFIG, ID_TOGGLE,
-    ID_TOGGLE_OSD, ID_TOGGLE_SHIELD, ID_TOGGLE_STARTUP, WM_TRAYICON,
+    ID_TOGGLE_OSD, ID_TOGGLE_SHIELD, ID_TOGGLE_STARTUP, ID_TOGGLE_TERMINALS, WM_TRAYICON,
 };
 use crate::win32::worker::{run_worker_loop, UiEvent, WorkerTask};
 use sls::config::{
@@ -387,6 +387,32 @@ fn handle_menu_command(ctx: &mut AppCtx, id: usize) {
             }
             if let Some(o) = &ctx.osd {
                 o.hide();
+            }
+        }
+        ID_TOGGLE_TERMINALS => {
+            let (enabled, osd_mode) = if let Ok(mut st) = ctx.shared.lock() {
+                st.config.allow_in_terminals = !st.config.allow_in_terminals;
+                st.context_cache.invalidate();
+                st.reset_sentence();
+                let _ = st.config.save();
+                (st.config.allow_in_terminals, st.config.osd_mode)
+            } else {
+                return;
+            };
+            if let Some(o) = &ctx.osd {
+                o.show(
+                    if enabled {
+                        "CLI / Terminal: ON"
+                    } else {
+                        "CLI / Terminal: OFF"
+                    },
+                    if enabled {
+                        OsdTone::Green
+                    } else {
+                        OsdTone::Amber
+                    },
+                    osd_mode,
+                );
             }
         }
         ID_TOGGLE_STARTUP => {

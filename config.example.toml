@@ -18,6 +18,8 @@ pause_on_fullscreen = true
 barcode_guard = true
 code_guard = true
 password_field_guard = true
+# เปิดให้สลับภาษาอัตโนมัติใน Windows Terminal / PowerShell / CMD / Bash ด้วย (ติ๊กสลับได้ที่ Tray)
+allow_in_terminals = false
 
 # Mini OSD: "caret" | "bottom_right" | "off"
 osd_mode = "caret"

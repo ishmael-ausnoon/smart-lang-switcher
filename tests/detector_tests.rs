@@ -57,3 +57,21 @@ fn compact_dict_contains_core_words_and_prefixes() {
     assert!(det.dict.has_th_prefix("สวัส"));
     assert!(det.dict.has_en_prefix("supp"));
 }
+
+#[test]
+fn allow_in_terminals_toggle_preserves_password_manager_exclusion() {
+    let mut cfg = AppConfig::default();
+    assert_eq!(cfg.effective_mode_for_app("windowsterminal.exe"), None);
+    assert_eq!(cfg.effective_mode_for_app("pwsh.exe"), None);
+    assert_eq!(cfg.effective_mode_for_app("keepass.exe"), None);
+
+    cfg.allow_in_terminals = true;
+    assert_eq!(
+        cfg.effective_mode_for_app("windowsterminal.exe"),
+        Some(cfg.mode)
+    );
+    assert_eq!(cfg.effective_mode_for_app("pwsh.exe"), Some(cfg.mode));
+    assert_eq!(cfg.effective_mode_for_app("cmd.exe"), Some(cfg.mode));
+    assert_eq!(cfg.effective_mode_for_app("keepass.exe"), None);
+    assert_eq!(cfg.effective_mode_for_app("1password.exe"), None);
+}
