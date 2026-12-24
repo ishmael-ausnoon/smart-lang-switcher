@@ -307,4 +307,33 @@ impl Dictionary {
         }
         matched as f32 / n as f32
     }
+
+    pub fn en_subword_coverage(&self, text_lower: &str) -> f32 {
+        let b = text_lower.as_bytes();
+        let n = b.len();
+        if n == 0 || !b.iter().all(|c| c.is_ascii_alphabetic()) {
+            return 0.0;
+        }
+        let mut matched = 0usize;
+        let mut i = 0usize;
+        while i < n {
+            let mut found = 0usize;
+            let limit = 16usize.min(n - i);
+            for len in (2..=limit).rev() {
+                if let Ok(sub) = std::str::from_utf8(&b[i..i + len]) {
+                    if self.contains_en(sub) {
+                        found = len;
+                        break;
+                    }
+                }
+            }
+            if found > 0 {
+                matched += found;
+                i += found;
+            } else {
+                i += 1;
+            }
+        }
+        matched as f32 / n as f32
+    }
 }

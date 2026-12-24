@@ -1,14 +1,14 @@
 use crate::win32::context::ContextCache;
 use crate::win32::input::MAGIC_EXTRA_INFO;
 use crate::win32::worker::{UiEvent, WorkerTask};
-use sls::config::{AppConfig, AppMode, Lang, ShieldEndAction};
+use sls::config::{is_terminal_exe, AppConfig, AppMode, Lang, ShieldEndAction};
 use sls::core::detector::{Confidence, LanguageDetector};
 use sls::core::guards::BurstGuard;
 use sls::core::keymap::{
-    convert_strokes, is_mapped_vk, KeyStroke, VK_BACK, VK_CAPITAL, VK_CONTROL, VK_DELETE, VK_DOWN,
-    VK_END, VK_ESCAPE, VK_F10, VK_F8, VK_F9, VK_HOME, VK_LEFT, VK_LSHIFT, VK_LWIN, VK_MENU,
-    VK_NEXT, VK_OEM_3, VK_PAUSE, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_RWIN, VK_SHIFT,
-    VK_SPACE, VK_TAB, VK_UP,
+    convert_strokes, count_visible_backspaces, is_mapped_vk, KeyStroke, VK_BACK, VK_CAPITAL,
+    VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F10, VK_F8, VK_F9, VK_HOME, VK_LEFT,
+    VK_LSHIFT, VK_LWIN, VK_MENU, VK_NEXT, VK_OEM_3, VK_PAUSE, VK_PRIOR, VK_RETURN, VK_RIGHT,
+    VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
 };
 use sls::core::shield::ShieldDecision;
 use std::collections::{HashMap, HashSet};
@@ -575,7 +575,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                     );
                     if res.should_switch {
                         let target_lang = res.target_lang.unwrap_or(lang.other());
-                        let mut old_count = st.strokes.len();
+                        let grapheme_bs = is_terminal_exe(&fg.exe_name);
+                        let mut old_count = count_visible_backspaces(&old_raw, grapheme_bs);
                         let mut new_text = if target_lang == Lang::Th {
                             res.th_text.clone()
                         } else {
@@ -842,7 +843,10 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         );
                         if res.should_switch {
                             let target_lang = res.target_lang.unwrap_or(lang.other());
-                            let mut backspaces = st.strokes.len().saturating_sub(1);
+                            let grapheme_bs = is_terminal_exe(&fg.exe_name);
+                            let vis_len = st.strokes.len().saturating_sub(1);
+                            let vis_text = convert_strokes(&st.strokes[..vis_len], lang);
+                            let mut backspaces = count_visible_backspaces(&vis_text, grapheme_bs);
                             let mut new_text = if target_lang == Lang::Th {
                                 res.th_text.clone()
                             } else {
@@ -871,7 +875,9 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                             } else {
                                                 prev.raw_en.clone()
                                             };
-                                            backspaces += prev_old.chars().count() + 1;
+                                            backspaces +=
+                                                count_visible_backspaces(&prev_old, grapheme_bs)
+                                                    + 1;
                                             old_raw = format!("{prev_old} {old_raw}");
                                             new_text = format!("{prev_new} {new_text}");
                                             if let Some(p_mut) = st.word_history.last_mut() {
@@ -928,7 +934,15 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             .detect_tail_switch(&en_raw, &th_raw, lang, false)
                         {
                             let target_lang = ts.target_lang;
-                            let backspaces = ts.tail_chars.saturating_sub(1);
+                            let grapheme_bs = is_terminal_exe(&fg.exe_name);
+                            let tail_start = st.strokes.len().saturating_sub(ts.tail_chars);
+                            let vis_end = st.strokes.len().saturating_sub(1);
+                            let vis_tail = if tail_start < vis_end {
+                                convert_strokes(&st.strokes[tail_start..vis_end], lang)
+                            } else {
+                                String::new()
+                            };
+                            let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
                             st.reset_buffer();
                             st.pending_lang = Some(target_lang);
                             st.pending_until_ms = now + 500;
@@ -1106,7 +1120,10 @@ pub fn run_timer_watchdog(
                                 } else {
                                     res.en_text.clone()
                                 };
-                                let count = st.strokes.len();
+                                let count = count_visible_backspaces(
+                                    &old_raw,
+                                    is_terminal_exe(&fg.exe_name),
+                                );
                                 let def_l = mode.default_lang();
                                 st.reset_buffer();
                                 st.pending_lang = Some(target_lang);

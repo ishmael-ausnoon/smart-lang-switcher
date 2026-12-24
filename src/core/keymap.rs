@@ -220,6 +220,34 @@ pub fn is_thai_char(c: char) -> bool {
     ('\u{0E00}'..='\u{0E7F}').contains(&c)
 }
 
+/// Thai combining marks (`Extend`) and `U+0E33` SARA AM (`SpacingMark`) that
+/// UAX #29 grapheme-aware editors (e.g. modern terminals / TUIs) delete together
+/// with their preceding character on a single `Backspace`.
+#[inline]
+pub fn is_thai_grapheme_attach(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0E31}' | '\u{0E33}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}'
+    )
+}
+
+/// Count how many `VK_BACK` presses are needed to erase `text`.
+/// When `grapheme_aware` is `true`, Thai combining/spacing marks attach to the
+/// previous visible character so we don't over-delete a preceding space or letter.
+pub fn count_visible_backspaces(text: &str, grapheme_aware: bool) -> usize {
+    if !grapheme_aware {
+        return text.encode_utf16().count();
+    }
+    let mut count = 0usize;
+    for ch in text.chars() {
+        if count > 0 && is_thai_grapheme_attach(ch) {
+            continue;
+        }
+        count += 1;
+    }
+    count
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

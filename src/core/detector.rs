@@ -757,7 +757,11 @@ impl LanguageDetector {
                         continue;
                     }
                     let prefix_en: String = en_chars[..split].iter().collect();
-                    if !self.dict.contains_en(&prefix_en.to_ascii_lowercase()) {
+                    let prefix_low = prefix_en.to_ascii_lowercase();
+                    let prefix_ok = self.dict.contains_en(&prefix_low)
+                        || (prefix_low.len() >= 6
+                            && self.dict.en_subword_coverage(&prefix_low) >= 0.85);
+                    if !prefix_ok {
                         continue;
                     }
                     let tail_en: String = en_chars[split..].iter().collect();

@@ -103,6 +103,10 @@ fn concatenated_mixed_language_tail_switch() {
     assert_eq!(sim5.output, "helloสวัสดี");
     assert_eq!(sim5.end_lang, Lang::Th);
 
+    let sim6 = simulate_zero_switch(&det, &cfg, "testenglishmflv[", Lang::En);
+    assert_eq!(sim6.output, "testenglishทดสอบ");
+    assert_eq!(sim6.end_lang, Lang::Th);
+
     // Real Thai phrases with no spaces must stay Thai untouched
     for safe_th in [
         "เพราะพริ้ง",
@@ -114,4 +118,18 @@ fn concatenated_mixed_language_tail_switch() {
         assert_eq!(sim.output, safe_th, "unexpected split on '{safe_th}'");
         assert_eq!(sim.end_lang, Lang::Th);
     }
+}
+
+#[test]
+fn thai_grapheme_aware_backspace_count() {
+    use sls::core::keymap::count_visible_backspaces;
+
+    // `ะำ` (U+0E30 + U+0E33 SARA AM SpacingMark) is 1 cluster in grapheme-aware TUIs,
+    // and 2 code units in classic Win32 text controls.
+    assert_eq!(count_visible_backspaces("ะำ", true), 1);
+    assert_eq!(count_visible_backspaces("ะำ", false), 2);
+    assert_eq!(count_visible_backspaces("้ำ", true), 1);
+    assert_eq!(count_visible_backspaces("้น", true), 2);
+    assert_eq!(count_visible_backspaces("ห", true), 1);
+    assert_eq!(count_visible_backspaces("mflv", true), 4);
 }
