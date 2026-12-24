@@ -20,6 +20,7 @@
 
 ### 1. Zero-Switch Typing — พิมพ์ไปก่อน เดี๋ยวจัดการให้
 พิมพ์ได้ทันทีทั้งไทยและอังกฤษ (`US QWERTY ↔ Thai Kedmanee`) ระบบจะประเมินจาก **ไวยากรณ์ไทย + โครงสร้าง/bigram อังกฤษ + คลังคำศัพท์ฝังตัว (~62,000+ คำไทย / ~17,000+ คำอังกฤษ) + บริบทคำก่อนหน้า** เมื่อมั่นใจจะลบและแทนด้วยคำที่ถูกต้องพร้อมสลับแป้นให้อัตโนมัติด้วย Atomic `SendInput (KEYEVENTF_UNICODE)` และคิวกันตัวอักษรตกหล่นระหว่าง Windows กำลังสลับภาษา
+- **Tail-Switch Detection:** รองรับแม้พิมพ์ไทยและอังกฤษ **ติดกันโดยไม่เว้นวรรค** (เช่น `houseบ้านhouse`, `ทดสอบtestทดสอบ`) พร้อม Carry-Over Buffer สำหรับพิมพ์สลับต่อเนื่องเป็นลูกโซ่
 
 ### 2. Pre-Screen Sensitive Shield (Zero-Flash) — กันคำอายก่อนขึ้นจอ!
 เวลาค้างแป้นไทยแล้วเผลอพิมพ์คำอังกฤษอย่าง `super`/`SUPER`, `support`, `submit`, `sudo` (เกิดคำเสี่ยง `ห*` ตั้งแต่ 2 ตัวแรก) หรือ `select`/`SELECT`, `send`, `server`, `search`, `set` (เกิดคำเสี่ยง `ห*ำ` / คู่ Shift) ระบบจะ **กักตัวอักษรที่ 2 ไว้ใน RAM ก่อนที่ Windows จะวาดลงจอ**:
@@ -48,7 +49,8 @@ flowchart LR
 - **Pure Rust + `windows-sys`:** ไม่มี Python/GC/WebView2 ฝังมาด้วย
 - **Compact Front-Coded Dictionary:** อ่านแบบ Zero-allocation จาก `.rdata` ด้วย Binary Search `O(log N)` ทั้งคำเต็มและ Prefix
 - **Zero-Blocking `WH_KEYBOARD_LL`:** แยก `SendInput`, การสลับภาษา และ Clipboard ไปทำงานบน Worker Thread
-- **Smart Guards:** Code Guard (`camelCase`, `snake_case`, URL, email, path, `--flag`, `0x...`), Password Field Guard (`ES_PASSWORD`), Fullscreen Game Guard, Barcode Burst Guard (`< 22 ms`), Exclude Apps (Terminal / Password Managers / Games)
+- **Smart Guards:** Code Guard (`camelCase`, `snake_case`, URL, email, path, `--flag`, `/slash-cmd`, `0x...`), Password Field Guard (`ES_PASSWORD`), Fullscreen Game Guard, Barcode Burst Guard (`< 22 ms`), Exclude Apps (Password Managers / Games)
+- **Terminal / CLI Ready:** เปิดใช้งานใน Windows Terminal / PowerShell / CMD ได้ในคลิกเดียวจาก System Tray รองรับการแก้คำสั่ง Slash (`ฝทนกำส` → `/model`, `แสร` → `cli`) และการลบสระ/วรรณยุกต์ไทยแบบ Grapheme-Aware (`ำ`, `[น้]`) ไม่กินตัวอักษรหรือช่องว่างด้านหน้า
 - **Per-Window Memory & Watchdog:** จำภาษาแยกตามหน้าต่าง และกู้คืน Hook อัตโนมัติหลังเครื่อง Sleep/Resume
 - **ปุ่มลัดใช้งานง่าย:**
   - `F9` (ตั้งค่าได้) — พัก / เปิดการทำงานชั่วคราว
@@ -101,7 +103,7 @@ sls.exe --install-startup        # เพิ่มเข้า HKCU\...\Run
 sls.exe --uninstall-startup      # ลบออกจาก HKCU\...\Run
 sls.exe --status                 # ตรวจสถานะการรัน, startup, config และคลังคำ
 sls.exe --bench                  # รันชุดทดสอบความแม่นยำและ Zero-Flash Shield
-sls.exe --sim "หียำพ" --lang th  # จำลองการพิมพ์ทีละตัวผ่าน CLI
+sls.exe --sim "l;ylfu8iy[" --lang en  # จำลองการพิมพ์ทีละตัวผ่าน CLI
 sls.exe --reload                 # โหลด config.toml ใหม่ใน instance ที่รันอยู่
 sls.exe --quit                   # ปิด instance ที่รันอยู่อย่างสะอาด
 ```
