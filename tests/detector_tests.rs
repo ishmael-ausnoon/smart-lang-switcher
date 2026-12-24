@@ -142,3 +142,40 @@ fn thai_grapheme_aware_backspace_count() {
     assert_eq!(count_visible_backspaces("ห", true), 1);
     assert_eq!(count_visible_backspaces("mflv", true), 4);
 }
+
+#[test]
+fn cli_slash_commands_and_acronyms_switch_cleanly() {
+    use sls::core::engine_sm::simulate_zero_switch;
+
+    let cfg = AppConfig::default();
+    let det = LanguageDetector::new(&cfg);
+
+    // `/model` typed on Thai layout -> auto-converts TH -> EN
+    let sim1 = simulate_zero_switch(&det, &cfg, "ฝทนกำส", Lang::Th);
+    assert_eq!(sim1.output, "/model");
+    assert_eq!(sim1.end_lang, Lang::En);
+
+    // `/plan` typed on Thai layout -> auto-converts TH -> EN
+    let sim2 = simulate_zero_switch(&det, &cfg, "ฝยสฟื", Lang::Th);
+    assert_eq!(sim2.output, "/plan");
+    assert_eq!(sim2.end_lang, Lang::En);
+
+    // `cli` typed on Thai layout (`แสร`) -> auto-converts TH -> EN
+    let sim3 = simulate_zero_switch(&det, &cfg, "แสร", Lang::Th);
+    assert_eq!(sim3.output, "cli");
+    assert_eq!(sim3.end_lang, Lang::En);
+
+    // `cli` and `/model` typed in EN stay protected
+    let sim4 = simulate_zero_switch(&det, &cfg, "cli", Lang::En);
+    assert_eq!(sim4.output, "cli");
+    assert_eq!(sim4.end_lang, Lang::En);
+
+    let sim5 = simulate_zero_switch(&det, &cfg, "/model", Lang::En);
+    assert_eq!(sim5.output, "/model");
+    assert_eq!(sim5.end_lang, Lang::En);
+
+    // Thai abbreviations remain protected
+    let sim6 = simulate_zero_switch(&det, &cfg, "กทม", Lang::Th);
+    assert_eq!(sim6.output, "กทม");
+    assert_eq!(sim6.end_lang, Lang::Th);
+}

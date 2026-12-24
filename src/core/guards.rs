@@ -1,3 +1,4 @@
+use crate::config::Lang;
 use crate::core::dict::Dictionary;
 use std::collections::HashSet;
 
@@ -316,6 +317,28 @@ pub fn is_valid_camelcase(text: &str, dict: &Dictionary) -> bool {
     true
 }
 
+pub fn is_slash_command(en_text: &str, dict: &Dictionary) -> bool {
+    let Some(cmd) = en_text.strip_prefix('/') else {
+        return false;
+    };
+    if cmd.len() < 3
+        || !cmd
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return false;
+    }
+    let cmd_low = cmd.to_ascii_lowercase();
+    if dict.contains_en(&cmd_low) {
+        return true;
+    }
+    let parts: Vec<&str> = cmd_low
+        .split(['-', '_'])
+        .filter(|p| !p.is_empty())
+        .collect();
+    parts.len() >= 2 && parts.iter().all(|p| p.len() >= 2 && dict.contains_en(p))
+}
+
 pub fn code_guard_reason(
     en_text: &str,
     code_guard_enabled: bool,
@@ -342,6 +365,9 @@ pub fn code_guard_reason(
     {
         return Some("Path/Flag/Hex");
     }
+    if is_slash_command(en_text, dict) {
+        return Some("SlashCmd");
+    }
     if is_snake_case(en_text) {
         return Some("snake_case");
     }
@@ -361,6 +387,24 @@ pub fn should_ignore(
     code_guard_enabled: bool,
     dict: &Dictionary,
 ) -> Option<&'static str> {
+    should_ignore_for_lang(
+        en_text,
+        th_text,
+        Lang::En,
+        whitelist,
+        code_guard_enabled,
+        dict,
+    )
+}
+
+pub fn should_ignore_for_lang(
+    en_text: &str,
+    th_text: &str,
+    current_lang: Lang,
+    whitelist: &HashSet<String>,
+    code_guard_enabled: bool,
+    dict: &Dictionary,
+) -> Option<&'static str> {
     if en_text.chars().count() < 2 {
         return Some("too_short");
     }
@@ -374,9 +418,10 @@ pub fn should_ignore(
         .trim_end_matches(&['.', ',', ';', ':', '!', '?', ')', ']'][..])
         .to_ascii_lowercase();
     let en_low = en_text.to_ascii_lowercase();
-    if whitelist.contains(&en_low)
-        || whitelist.contains(&stripped_en)
-        || whitelist.contains(th_text)
+    if whitelist.contains(th_text) {
+        return Some("whitelist");
+    }
+    if current_lang == Lang::En && (whitelist.contains(&en_low) || whitelist.contains(&stripped_en))
     {
         return Some("whitelist");
     }

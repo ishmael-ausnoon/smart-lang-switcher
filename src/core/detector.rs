@@ -1,8 +1,8 @@
 use crate::config::{AppConfig, Lang};
 use crate::core::dict::Dictionary;
 use crate::core::guards::{
-    build_whitelist, is_valid_camelcase, should_ignore, EN_BAD_BIGRAMS, EN_BAD_INITIALS,
-    TH_EN_COLLISIONS,
+    build_whitelist, is_slash_command, is_valid_camelcase, should_ignore_for_lang, EN_BAD_BIGRAMS,
+    EN_BAD_INITIALS, TH_EN_COLLISIONS,
 };
 use crate::core::keymap::{convert_strokes, KeyStroke};
 use crate::core::shield::Shield;
@@ -423,9 +423,31 @@ impl LanguageDetector {
         prev_lang_hint: Option<Lang>,
         force_min_chars: Option<usize>,
     ) -> DetectionResult {
-        if should_ignore(
+        // Allow CLI slash commands typed on Thai layout (e.g. `ฝทนกำส` -> `/model`,
+        // `ฝยสฟื` -> `/plan`) to auto-switch TH -> EN!
+        if current_lang == Lang::Th
+            && !self.dict.contains_th(th_text)
+            && is_slash_command(en_text, &self.dict)
+        {
+            return DetectionResult {
+                should_switch: true,
+                target_lang: Some(Lang::En),
+                en_text: en_text.to_string(),
+                th_text: th_text.to_string(),
+                en_score: 10.0,
+                th_score: -5.0,
+                confidence: if is_boundary {
+                    Confidence::Boundary
+                } else {
+                    Confidence::Instant
+                },
+            };
+        }
+
+        if should_ignore_for_lang(
             en_text,
             th_text,
+            current_lang,
             &self.whitelist,
             self.code_guard,
             &self.dict,
@@ -614,9 +636,10 @@ impl LanguageDetector {
         current_lang: Lang,
         is_boundary: bool,
     ) -> Option<TailSwitch> {
-        if should_ignore(
+        if should_ignore_for_lang(
             en_text,
             th_text,
+            current_lang,
             &self.whitelist,
             self.code_guard,
             &self.dict,
@@ -658,9 +681,10 @@ impl LanguageDetector {
                     }
                     let tail_en: String = en_chars[split..].iter().collect();
                     let tail_th: String = th_chars[split..].iter().collect();
-                    if should_ignore(
+                    if should_ignore_for_lang(
                         &tail_en,
                         &tail_th,
+                        current_lang,
                         &self.whitelist,
                         self.code_guard,
                         &self.dict,
