@@ -60,12 +60,12 @@ flowchart LR
 
 ---
 
-## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.4`)
+## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.5`)
 
 | ตัวชี้วัด | ผลจริง (Windows x64 Release) |
 | :--- | :--- |
 | ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.57 MB`** (`1,649,664 bytes`) |
-| หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.78 MB`** (Working Set `10.84 MB` รวม Win32 DLLs) |
+| หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.79 MB`** (Working Set `10.85 MB` รวม Win32 DLLs) |
 | ชุดทดสอบ Benchmark + Zero-Flash Shield (`--bench`) | **`53/53 (100.0%)`** |
 | False Positive Sweep — คลังคำไทย (PyThaiNLP) | **`0 / 62,055 คำ`** (`0%`) |
 | False Positive Sweep — คลังคำอังกฤษ | **`0 / 17,087 คำ`** (`0%`) |

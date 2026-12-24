@@ -1,6 +1,6 @@
 [package]
 name = "sls"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2021"
 authors = ["นายอิสมาแอล อุสนุน <ishmael-ausnoon@users.noreply.github.com>"]
 description = "Smart Lang Switcher — Zero-Switch TH↔EN keyboard switcher with Zero-Flash Pre-Screen Sensitive Shield"

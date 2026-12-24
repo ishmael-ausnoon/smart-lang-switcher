@@ -7,7 +7,7 @@ pub const APP_NAME: &str = "Smart Lang Switcher";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const APP_AUTHOR: &str = "นายอิสมาแอล อุสนุน";
 pub const APP_ORG: &str = "";
-pub const DEFAULT_GOOGLE_FORM_URL: &str = "https://docs.google.com/forms/d/e/1FAIpQLSdWpTqaywfO3Yms_OQbomMkl18t_r4FHJ12ZC7uplrHEHiMSg/viewform?usp=pp_url&entry.160225905={typed}&entry.1044858706={output}&entry.316953522={direction}&entry.1565135456={mode}&entry.160460422={app}&entry.2056581557={version}";
+pub const DEFAULT_GOOGLE_FORM_URL: &str = "https://docs.google.com/forms/d/e/1FAIpQLSehrJ_wSaQ4oVot_cmD-YVPp9dC7CmhEW-02x_0n9544to-CA/viewform?usp=pp_url&entry.1996070304={typed}&entry.1425305730={output}&entry.226186516={direction}&entry.440338403={mode}&entry.1883428171={app}&entry.69432113={version}";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

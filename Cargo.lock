@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "sls"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "serde",
  "toml 0.8.23",
