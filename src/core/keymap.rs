@@ -248,6 +248,31 @@ pub fn count_visible_backspaces(text: &str, grapheme_aware: bool) -> usize {
     count
 }
 
+/// When a grapheme-aware terminal deletes a tail that starts with a Thai
+/// combining/spacing mark (e.g. `house` starting with `h` -> `้` attaching to
+/// the preceding `น` in `บ้าน` to form `[น้]`), that single Backspace removes
+/// `prev_char` together with the mark — so we re-emit `prev_char` right before
+/// `new_text` to keep the preceding word intact (`บ้านhouse`, not `บ้าhouse`).
+pub fn adjust_tail_for_leading_attach(
+    prev_char: Option<char>,
+    vis_tail: &str,
+    new_tail: &str,
+    grapheme_aware: bool,
+) -> (usize, String) {
+    let bs = count_visible_backspaces(vis_tail, grapheme_aware);
+    if grapheme_aware {
+        if let (Some(prev), Some(first)) = (prev_char, vis_tail.chars().next()) {
+            if is_thai_grapheme_attach(first) {
+                let mut restored = String::with_capacity(prev.len_utf8() + new_tail.len());
+                restored.push(prev);
+                restored.push_str(new_tail);
+                return (bs, restored);
+            }
+        }
+    }
+    (bs, new_tail.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -141,6 +141,23 @@ fn thai_grapheme_aware_backspace_count() {
     assert_eq!(count_visible_backspaces("้น", true), 2);
     assert_eq!(count_visible_backspaces("ห", true), 1);
     assert_eq!(count_visible_backspaces("mflv", true), 4);
+
+    // Leading Thai combining mark (`้` from `house`) attaches to preceding `น` in `บ้าน`:
+    // terminal Backspace erases `[น้]`, so we re-emit `น` before `hous` -> `บ้านhouse`.
+    use sls::core::keymap::adjust_tail_for_leading_attach;
+    assert_eq!(
+        adjust_tail_for_leading_attach(Some('น'), "้นี", "hous", true),
+        (2, "นhous".to_string())
+    );
+    assert_eq!(
+        adjust_tail_for_leading_attach(Some('น'), "้ำ", "hel", true),
+        (1, "นhel".to_string())
+    );
+    // Classic Win32 text controls delete 1 code unit per Backspace -> no re-emit needed.
+    assert_eq!(
+        adjust_tail_for_leading_attach(Some('น'), "้นี", "hous", false),
+        (3, "hous".to_string())
+    );
 }
 
 #[test]

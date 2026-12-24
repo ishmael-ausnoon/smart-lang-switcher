@@ -6,10 +6,10 @@ use sls::config::{is_terminal_exe, AppConfig, AppMode, Lang, ShieldEndAction};
 use sls::core::detector::{Confidence, LanguageDetector};
 use sls::core::guards::BurstGuard;
 use sls::core::keymap::{
-    convert_strokes, count_visible_backspaces, is_mapped_vk, KeyStroke, VK_BACK, VK_CAPITAL,
-    VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F10, VK_F8, VK_F9, VK_HOME, VK_LEFT,
-    VK_LSHIFT, VK_LWIN, VK_MENU, VK_NEXT, VK_OEM_3, VK_PAUSE, VK_PRIOR, VK_RETURN, VK_RIGHT,
-    VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+    adjust_tail_for_leading_attach, convert_strokes, count_visible_backspaces, is_mapped_vk,
+    KeyStroke, VK_BACK, VK_CAPITAL, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F10,
+    VK_F8, VK_F9, VK_HOME, VK_LEFT, VK_LSHIFT, VK_LWIN, VK_MENU, VK_NEXT, VK_OEM_3, VK_PAUSE,
+    VK_PRIOR, VK_RETURN, VK_RIGHT, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
 };
 use sls::core::shield::ShieldDecision;
 use std::collections::{HashMap, HashSet};
@@ -546,7 +546,17 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         } else {
                             String::new()
                         };
-                        let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
+                        let prev_ch = if tail_start > 0 {
+                            Some(st.strokes[tail_start - 1].to_lang(pend))
+                        } else {
+                            None
+                        };
+                        let (backspaces, replace_text) = adjust_tail_for_leading_attach(
+                            prev_ch,
+                            &vis_tail,
+                            &ts.new_tail,
+                            grapheme_bs,
+                        );
                         st.carry_buffer(ts.tail_chars, target_lang);
                         st.pending_lang = Some(target_lang);
                         st.pending_until_ms = now + 240;
@@ -566,7 +576,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         });
                         st.send_task(WorkerTask::FixAndSwitch {
                             backspaces,
-                            new_text: ts.new_tail,
+                            new_text: replace_text,
                             trailing_vk: None,
                             target_lang,
                             return_back: false,
@@ -1136,7 +1146,17 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             } else {
                                 String::new()
                             };
-                            let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
+                            let prev_ch = if tail_start > 0 {
+                                Some(st.strokes[tail_start - 1].to_lang(lang))
+                            } else {
+                                None
+                            };
+                            let (backspaces, replace_text) = adjust_tail_for_leading_attach(
+                                prev_ch,
+                                &vis_tail,
+                                &ts.new_tail,
+                                grapheme_bs,
+                            );
                             st.carry_buffer(ts.tail_chars, target_lang);
                             st.pending_lang = Some(target_lang);
                             st.pending_until_ms = now + 240;
@@ -1161,7 +1181,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             });
                             st.send_task(WorkerTask::FixAndSwitch {
                                 backspaces,
-                                new_text: ts.new_tail,
+                                new_text: replace_text,
                                 trailing_vk: None,
                                 target_lang,
                                 return_back: false,
