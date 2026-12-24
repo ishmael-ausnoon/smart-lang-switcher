@@ -1,15 +1,15 @@
 :root {
-  --bg: #080b10;
-  --bg-soft: #0d1118;
-  --panel: #111722;
-  --panel-2: #151c28;
-  --line: rgba(255, 255, 255, 0.09);
-  --text: #f4f7fb;
-  --muted: #9ba5b4;
-  --green: #56d79a;
-  --green-bright: #83efbd;
-  --blue: #72a7ff;
-  --amber: #ffc56f;
+  --bg: #090b0f;
+  --bg-soft: #0f131a;
+  --panel: #131923;
+  --panel-2: #19212d;
+  --line: rgba(205, 219, 232, 0.11);
+  --text: #f7f8fa;
+  --muted: #a0a8b4;
+  --green: #5be0a1;
+  --green-bright: #99f1c7;
+  --blue: #83b4ff;
+  --amber: #ffd48a;
   --container: 1180px;
 }
 
@@ -26,10 +26,13 @@ body {
   overflow-x: hidden;
   color: var(--text);
   background:
-    radial-gradient(circle at 78% 8%, rgba(54, 125, 104, 0.12), transparent 24rem),
-    radial-gradient(circle at 10% 28%, rgba(71, 99, 163, 0.08), transparent 22rem),
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    radial-gradient(circle at 76% 11%, rgba(70, 210, 159, 0.12), transparent 25rem),
+    radial-gradient(circle at 19% 43%, rgba(91, 120, 190, 0.07), transparent 24rem),
     var(--bg);
-  font-family: "Tahoma", "Segoe UI", sans-serif;
+  background-size: 56px 56px, 56px 56px, auto, auto, auto;
+  font-family: "Segoe UI", "Tahoma", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -57,8 +60,8 @@ a {
   top: 0;
   z-index: 20;
   border-bottom: 1px solid transparent;
-  background: rgba(8, 11, 16, 0.7);
-  backdrop-filter: blur(18px);
+  background: rgba(9, 11, 15, 0.78);
+  backdrop-filter: blur(22px) saturate(140%);
   transition: border-color 180ms ease;
 }
 
@@ -130,12 +133,28 @@ a {
 }
 
 .hero {
-  min-height: 690px;
+  position: relative;
+  min-height: 720px;
   display: grid;
   grid-template-columns: 0.92fr 1.08fr;
   align-items: center;
   gap: 35px;
-  padding-block: 72px 62px;
+  padding-block: 82px 72px;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  left: -180px;
+  top: 110px;
+  width: 320px;
+  height: 320px;
+  border: 1px solid rgba(255, 255, 255, 0.025);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 70px rgba(255, 255, 255, 0.012),
+    0 0 0 140px rgba(255, 255, 255, 0.008);
+  pointer-events: none;
 }
 
 .eyebrow,
@@ -164,15 +183,15 @@ a {
   max-width: 650px;
   margin: 24px 0 22px;
   font-family: "IBM Plex Sans Thai", "Segoe UI", sans-serif;
-  font-size: clamp(52px, 6vw, 82px);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
+  font-size: clamp(54px, 5.8vw, 80px);
+  line-height: 1.02;
+  letter-spacing: -0.06em;
 }
 
 .gradient-text {
   display: block;
   padding-bottom: 8px;
-  background: linear-gradient(105deg, #fff 8%, #9de2bc 62%, #69b9a1);
+  background: linear-gradient(105deg, #fff 4%, #b7efd1 58%, #78cdb3);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -206,7 +225,7 @@ a {
   gap: 18px;
   padding: 0 20px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 700;
   transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
@@ -219,7 +238,9 @@ a {
 .button-primary {
   color: #08110d;
   background: linear-gradient(135deg, var(--green-bright), #61c89b);
-  box-shadow: 0 14px 34px rgba(86, 215, 154, 0.12);
+  box-shadow:
+    0 14px 34px rgba(86, 215, 154, 0.12),
+    inset 0 1px rgba(255, 255, 255, 0.45);
 }
 
 .button-primary:hover {
@@ -246,7 +267,7 @@ a {
 
 .demo-stage {
   position: relative;
-  min-height: 500px;
+  min-height: 520px;
   display: grid;
   place-items: center;
   perspective: 1200px;
@@ -257,19 +278,21 @@ a {
   width: 72%;
   height: 72%;
   border-radius: 50%;
-  background: rgba(67, 170, 130, 0.16);
-  filter: blur(70px);
+  background: rgba(67, 170, 130, 0.19);
+  filter: blur(64px);
 }
 
 .app-window {
   position: relative;
   width: min(520px, 94%);
-  height: 410px;
+  height: 420px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 18px;
-  background: #11151c;
-  box-shadow: 0 38px 90px rgba(0, 0, 0, 0.48);
+  border-radius: 20px;
+  background: #10151b;
+  box-shadow:
+    0 38px 90px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(255, 255, 255, 0.025) inset;
   transform: rotateY(-4deg) rotateX(2deg);
 }
 
@@ -511,7 +534,8 @@ a {
 
 .proof-strip {
   border-block: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.018);
+  background: rgba(255, 255, 255, 0.025);
+  backdrop-filter: blur(12px);
 }
 
 .proof-grid {
@@ -581,10 +605,10 @@ a {
   min-height: 360px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 28px;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 55%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent 55%),
     var(--bg-soft);
 }
 
@@ -627,7 +651,7 @@ a {
 
 .feature-card h3 {
   margin: 0 0 12px;
-  font-size: 24px;
+  font-size: 25px;
   letter-spacing: -0.025em;
 }
 
@@ -803,7 +827,7 @@ a {
 .performance-section {
   border-block: 1px solid var(--line);
   background:
-    radial-gradient(circle at 75% 20%, rgba(86, 215, 154, 0.055), transparent 22rem),
+    radial-gradient(circle at 75% 20%, rgba(86, 215, 154, 0.07), transparent 22rem),
     #0a0d12;
 }
 
@@ -821,7 +845,7 @@ a {
 .metric-card {
   min-height: 245px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 24px;
   background: rgba(255, 255, 255, 0.022);
 }
@@ -936,7 +960,7 @@ a {
 .terminal-card {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: #090c11;
   box-shadow: 0 38px 80px rgba(0, 0, 0, 0.34);
 }
