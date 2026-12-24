@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 pub const APP_NAME: &str = "Smart Lang Switcher";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const APP_AUTHOR: &str = "นายอิสมาแอล อุสนุน";
-pub const APP_ORG: &str = "";
 pub const DEFAULT_GOOGLE_FORM_URL: &str = "https://docs.google.com/forms/d/e/1FAIpQLSehrJ_wSaQ4oVot_cmD-YVPp9dC7CmhEW-02x_0n9544to-CA/viewform?usp=pp_url&entry.1996070304={typed}&entry.1425305730={output}&entry.226186516={direction}&entry.440338403={mode}&entry.1883428171={app}&entry.69432113={version}";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -319,9 +318,8 @@ impl AppConfig {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        let header = format!(
-            "# {APP_NAME} v{APP_VERSION} — Configuration\n# ผู้พัฒนา: {APP_AUTHOR} ({APP_ORG})\n\n"
-        );
+        let header =
+            format!("# {APP_NAME} v{APP_VERSION} — Configuration\n# ผู้พัฒนา: {APP_AUTHOR}\n\n");
         let body = toml::to_string_pretty(self).unwrap_or_default();
         let tmp = path.with_extension("toml.tmp");
         fs::write(&tmp, format!("{header}{body}"))?;

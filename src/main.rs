@@ -1,7 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use sls::config::{
-    config_dir, load_extra_words, AppConfig, Lang, APP_AUTHOR, APP_NAME, APP_ORG, APP_VERSION,
+    config_dir, load_extra_words, AppConfig, Lang, APP_AUTHOR, APP_NAME, APP_VERSION,
 };
 use sls::core::bench::run_benchmark;
 use sls::core::detector::LanguageDetector;
@@ -48,7 +48,7 @@ fn main() {
         "--help" | "-h" => print_help(),
         "--version" | "-v" => {
             println!("{APP_NAME} v{APP_VERSION}");
-            println!("Developer: {APP_AUTHOR} — {APP_ORG}");
+            println!("Developer: {APP_AUTHOR}");
         }
         "--bench" => {
             let (cfg, _) = AppConfig::load_or_create();
@@ -135,7 +135,7 @@ fn main() {
             let det = LanguageDetector::new(&cfg);
             let (tb, tu, eb, eu) = det.dict.stats();
             println!("{APP_NAME} v{APP_VERSION}");
-            println!("Developer : {APP_AUTHOR} ({APP_ORG})");
+            println!("Developer : {APP_AUTHOR}");
             println!("Config    : {}", cfg_path.display());
             println!("Mode      : {}", cfg.mode.display_th());
             println!(
@@ -190,7 +190,7 @@ fn main() {
 }
 
 fn print_help() {
-    println!("{APP_NAME} v{APP_VERSION} — {APP_AUTHOR} ({APP_ORG})");
+    println!("{APP_NAME} v{APP_VERSION} — {APP_AUTHOR}");
     println!();
     println!("Usage:");
     println!("  sls.exe                          Start daemon + System Tray icon");

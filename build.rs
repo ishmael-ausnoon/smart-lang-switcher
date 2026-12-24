@@ -94,7 +94,6 @@ fn main() {
             "FileDescription",
             "Smart Lang Switcher — Zero-Switch TH↔EN with Pre-Screen Shield",
         );
-        res.set("CompanyName", "");
         res.set("LegalCopyright", "© 2026 นายอิสมาแอล อุสนุน");
         res.set("OriginalFilename", "sls.exe");
         res.set("InternalName", "sls");

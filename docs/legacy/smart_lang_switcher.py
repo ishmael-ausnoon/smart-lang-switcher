@@ -3430,7 +3430,7 @@ class SmartLangSwitcherApp:
         self.lbl_toast.pack(side="left", fill="x", expand=True)
         tk.Label(
             footer,
-            text=f"พัฒนาโดย {APP_AUTHOR}  •  {APP_ORG}",
+            text=f"พัฒนาโดย {APP_AUTHOR}",
             font=(self.font_family, 9),
             fg=COLORS["muted"], bg=COLORS["card"], anchor="e", padx=18, pady=5,
         ).pack(side="right")

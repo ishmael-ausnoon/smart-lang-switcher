@@ -1,6 +1,6 @@
 use crate::win32::startup;
 use crate::win32::to_wide;
-use sls::config::{AppConfig, AppMode, OsdMode, APP_AUTHOR, APP_NAME, APP_ORG, APP_VERSION};
+use sls::config::{AppConfig, AppMode, OsdMode, APP_AUTHOR, APP_NAME, APP_VERSION};
 use sls::core::feedback::FeedbackDraft;
 use std::ptr;
 use windows_sys::Win32::Foundation::{HWND, POINT};
@@ -31,6 +31,7 @@ pub const ID_OPEN_DATA_DIR: usize = 1031;
 pub const ID_RELOAD_CONFIG: usize = 1032;
 pub const ID_REPORT_GITHUB: usize = 1035;
 pub const ID_REPORT_GOOGLE_FORM: usize = 1036;
+pub const ID_CHECK_UPDATE: usize = 1037;
 pub const ID_ABOUT: usize = 1040;
 pub const ID_QUIT: usize = 1099;
 
@@ -207,6 +208,12 @@ impl TrayIcon {
             }
             AppendMenuW(menu, MF_SEPARATOR, 0, ptr::null());
 
+            append_str(
+                menu,
+                MF_STRING,
+                ID_CHECK_UPDATE,
+                &format!("ตรวจสอบเวอร์ชันใหม่ (ปัจจุบัน v{APP_VERSION})..."),
+            );
             append_str(menu, MF_STRING, ID_ABOUT, "เกี่ยวกับ (About)");
             append_str(menu, MF_STRING, ID_QUIT, "ออกจากโปรแกรม");
 
@@ -255,14 +262,14 @@ pub fn show_about_box(hwnd: HWND, th_words: usize, en_words: usize, startup_on: 
     let text = format!(
         "{APP_NAME} v{APP_VERSION}\n\
          Zero-Switch TH ↔ EN + Pre-Screen Sensitive Shield\n\n\
-         ผู้พัฒนา: {APP_AUTHOR}\n\
-         หน่วยงาน: {APP_ORG}\n\n\
+         ผู้พัฒนา: {APP_AUTHOR}\n\n\
          คลังคำศัพท์ฝังตัว: TH {th_words} คำ | EN {en_words} คำ\n\
          Startup (HKCU\\Run): {}\n\
          ความเป็นส่วนตัว: Zero Network / ไม่บันทึกคีย์สโตรกลงดิสก์\n\n\
          หมายเหตุ UIPI: ในโหมดผู้ใช้ทั่วไป Windows ไม่อนุญาตให้แก้ไขข้อความ\n\
          ในหน้าต่างที่เปิดแบบ Run as Administrator\n\n\
-         License: MIT © 2026 {APP_AUTHOR}",
+         License: MIT © 2026 {APP_AUTHOR}\n\n\
+         อัปเดต: คลิกขวาที่ไอคอน → ตรวจสอบเวอร์ชันใหม่ (เปิดหน้า GitHub Releases)",
         if startup_on {
             "เปิดอยู่"
         } else {

@@ -7,10 +7,10 @@ use crate::win32::single_instance::InstanceGuard;
 use crate::win32::startup;
 use crate::win32::to_wide;
 use crate::win32::tray::{
-    show_about_box, TrayIcon, TrayVisualState, ID_ABOUT, ID_MODE_EN, ID_MODE_MANUAL, ID_MODE_TH,
-    ID_MODE_ZERO, ID_OPEN_CONFIG, ID_OPEN_DATA_DIR, ID_QUIT, ID_RELOAD_CONFIG, ID_REPORT_GITHUB,
-    ID_REPORT_GOOGLE_FORM, ID_TOGGLE, ID_TOGGLE_OSD, ID_TOGGLE_SHIELD, ID_TOGGLE_STARTUP,
-    ID_TOGGLE_TERMINALS, WM_TRAYICON,
+    show_about_box, TrayIcon, TrayVisualState, ID_ABOUT, ID_CHECK_UPDATE, ID_MODE_EN,
+    ID_MODE_MANUAL, ID_MODE_TH, ID_MODE_ZERO, ID_OPEN_CONFIG, ID_OPEN_DATA_DIR, ID_QUIT,
+    ID_RELOAD_CONFIG, ID_REPORT_GITHUB, ID_REPORT_GOOGLE_FORM, ID_TOGGLE, ID_TOGGLE_OSD,
+    ID_TOGGLE_SHIELD, ID_TOGGLE_STARTUP, ID_TOGGLE_TERMINALS, WM_TRAYICON,
 };
 use crate::win32::worker::{run_worker_loop, UiEvent, WorkerTask};
 use sls::config::{
@@ -38,6 +38,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 const APP_CLASS: &str = "SLS_HiddenHost_Wnd";
+const RELEASES_LATEST_URL: &str =
+    "https://github.com/ishmael-ausnoon/smart-lang-switcher/releases/latest";
 const WM_UI_EVENT: u32 = WM_APP + 2;
 
 struct AppCtx {
@@ -433,6 +435,7 @@ fn handle_menu_command(ctx: &mut AppCtx, id: usize) {
             shell_open(&d.to_string_lossy());
         }
         ID_RELOAD_CONFIG => reload_into_ctx(ctx),
+        ID_CHECK_UPDATE => shell_open(RELEASES_LATEST_URL),
         ID_REPORT_GITHUB => {
             let draft = if let Ok(st) = ctx.shared.lock() {
                 st.last_feedback
