@@ -552,6 +552,26 @@ impl LanguageDetector {
                         && th_text.chars().count() >= 4
                         && diff >= 7.0)
                 {
+                    // Do not turn array-indexing syntax like `result[0]` into Thai while still being typed.
+                    if let Some((base, rest)) = en_text.split_once('[') {
+                        if !base.is_empty()
+                            && !rest.contains(']')
+                            && self.dict.contains_en(&base.to_ascii_lowercase())
+                            && rest.bytes().all(|b| {
+                                b.is_ascii_alphanumeric() || b == b'_' || b == b':' || b == b'.'
+                            })
+                        {
+                            return DetectionResult {
+                                should_switch: false,
+                                target_lang: None,
+                                en_text: en_text.to_string(),
+                                th_text: th_text.to_string(),
+                                en_score,
+                                th_score,
+                                confidence: Confidence::None,
+                            };
+                        }
+                    }
                     return DetectionResult {
                         should_switch: true,
                         target_lang: Some(Lang::Th),
@@ -579,8 +599,9 @@ impl LanguageDetector {
                             confidence: Confidence::Boundary,
                         };
                     }
-                } else if (th_hard_illegal && en_score >= 2.0 && diff >= 6.5)
-                    || (en_exact && !th_exact && en_text.chars().count() >= 4 && diff >= 7.0)
+                } else if !self.dict.has_th_prefix(th_text)
+                    && ((th_hard_illegal && en_score >= 2.0 && diff >= 6.5)
+                        || (en_exact && !th_exact && en_text.chars().count() >= 4 && diff >= 7.0))
                 {
                     return DetectionResult {
                         should_switch: true,
@@ -664,14 +685,18 @@ impl LanguageDetector {
                     return None;
                 }
                 let mut best: Option<(f32, usize, TailSwitch)> = None;
-                let max_split = n.saturating_sub(3);
+                let max_split = n.saturating_sub(4);
                 for split in 2..=max_split {
                     let tail_len = n - split;
                     if tail_len > 14 {
                         continue;
                     }
                     // Never slice in the middle of the Thai vowel sequence `าะ` (สระเอาะ)
-                    if th_chars[split - 1] == 'า' && th_chars[split] == 'ะ' {
+                    // or between a Thai combining mark/tone mark and its following vowel (`ว่|า`).
+                    if (th_chars[split - 1] == 'า' && th_chars[split] == 'ะ')
+                        || (is_th_combining(th_chars[split - 1])
+                            && matches!(th_chars[split], 'า' | 'ะ' | 'ำ'))
+                    {
                         continue;
                     }
                     // Never slice inside an in-progress Thai word in an unspaced multi-word
@@ -691,6 +716,14 @@ impl LanguageDetector {
                     }
                     let tail_en: String = en_chars[split..].iter().collect();
                     let tail_th: String = th_chars[split..].iter().collect();
+                    // Only switch TH->EN mid-phrase for clean alphabetic English words
+                    // (never for shifted/punctuation accidents like `าร์ว` -> `kiN;`).
+                    let tail_is_clean_alpha = tail_en.bytes().all(|b| b.is_ascii_alphabetic())
+                        && (tail_en.bytes().all(|b| b.is_ascii_lowercase())
+                            || tail_en.bytes().all(|b| b.is_ascii_uppercase()));
+                    if !tail_is_clean_alpha {
+                        continue;
+                    }
                     if should_ignore_for_lang(
                         &tail_en,
                         &tail_th,
@@ -708,15 +741,13 @@ impl LanguageDetector {
                     if en_mid_bad {
                         continue;
                     }
-                    let tail_en_low = tail_en.to_ascii_lowercase();
                     let diff = en_s - th_s;
-                    let strong_prefix =
-                        is_boundary || (tail_len >= 3 && self.dict.has_en_prefix(&tail_en_low));
-                    let matched_illegal = th_bad && en_s >= 5.0 && diff >= 14.0 && strong_prefix;
                     let matched_exact = en_exact
                         && tail_len >= 4
                         && !self.dict.contains_th(&tail_th)
                         && diff >= 6.0;
+                    let matched_illegal =
+                        th_bad && en_exact && tail_len >= 4 && en_s >= 7.0 && diff >= 14.0;
                     if matched_illegal || matched_exact {
                         let score_key = diff + if en_exact { 4.0 } else { 0.0 };
                         let better = match &best {

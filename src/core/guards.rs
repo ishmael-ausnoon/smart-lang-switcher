@@ -4,6 +4,21 @@ use std::collections::HashSet;
 
 pub const DEFAULT_WHITELIST: &[&str] = &[
     "ok",
+    "fmt",
+    "dbg",
+    "ctx",
+    "req",
+    "res",
+    "buf",
+    "ptr",
+    "mut",
+    "pub",
+    "std",
+    "vec",
+    "npm",
+    "npx",
+    "wsl",
+    "err",
     "fb",
     "ig",
     "dm",
@@ -374,10 +389,33 @@ pub fn code_guard_reason(
     if is_tag_or_var(en_text) {
         return Some("Tag/Var");
     }
+    if is_array_index(en_text) {
+        return Some("ArrayIndex");
+    }
     if is_valid_camelcase(en_text, dict) {
         return Some("camelCase");
     }
     None
+}
+
+/// Protect array/map indexing syntax like `result[0]`, `result[0];`, or `arr[i]`
+/// without suppressing Thai-layout words such as `mflv[` or `[hko`.
+pub fn is_array_index(s: &str) -> bool {
+    let trimmed = s.trim_end_matches(&[';', ',', ')'][..]);
+    let Some((base, rest)) = trimmed.split_once('[') else {
+        return false;
+    };
+    let Some(idx) = rest.strip_suffix(']') else {
+        return false;
+    };
+    !base.is_empty()
+        && !idx.is_empty()
+        && base
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
+        && idx
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':' || b == b'.')
 }
 
 pub fn should_ignore(

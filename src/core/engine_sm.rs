@@ -166,7 +166,9 @@ pub fn simulate_zero_switch(
 
         let char_src = if ('\u{0E00}'..='\u{0E7F}').contains(&raw_ch) {
             Lang::Th
-        } else if raw_ch.is_ascii() {
+        } else if start_lang == Lang::Th
+            && (raw_ch.is_ascii_alphabetic() || matches!(raw_ch, '[' | ']' | ';'))
+        {
             Lang::En
         } else {
             start_lang
@@ -227,10 +229,6 @@ pub fn simulate_zero_switch(
             output.push(en_ch);
         } else {
             output.push(th_ch);
-        }
-
-        if detector.shield.has_leaked_trigger(&output) {
-            leaked_sensitive = true;
         }
 
         if config.midword_autofix {
@@ -319,6 +317,10 @@ pub fn simulate_zero_switch(
                 buf_en = tail_chars(&buf_en, ts.tail_chars).to_string();
                 buf_th = tail_chars(&buf_th, ts.tail_chars).to_string();
             }
+        }
+
+        if detector.shield.has_leaked_trigger(&output) {
+            leaked_sensitive = true;
         }
     }
 
