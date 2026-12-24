@@ -826,7 +826,11 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                 if monitor_word && st.config.midword_autofix {
                     let en_raw = convert_strokes(&st.strokes, Lang::En);
                     let th_raw = convert_strokes(&st.strokes, Lang::Th);
-                    let mut old_raw = if lang == Lang::En { en_raw } else { th_raw };
+                    let mut old_raw = if lang == Lang::En {
+                        en_raw.clone()
+                    } else {
+                        th_raw.clone()
+                    };
                     let bl_key = (fg.exe_name.clone(), lang, old_raw.to_ascii_lowercase());
                     if !st.session_undo_blacklist.contains(&bl_key) {
                         let res = st.detector.evaluate_strokes(
@@ -918,6 +922,43 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                     old_text: old_raw,
                                 });
                             }
+                            return 1;
+                        } else if let Some(ts) = st
+                            .detector
+                            .detect_tail_switch(&en_raw, &th_raw, lang, false)
+                        {
+                            let target_lang = ts.target_lang;
+                            let backspaces = ts.tail_chars.saturating_sub(1);
+                            st.reset_buffer();
+                            st.pending_lang = Some(target_lang);
+                            st.pending_until_ms = now + 500;
+                            st.prev_lang_hint = Some(target_lang);
+                            if fg.hwnd != 0 {
+                                st.window_lang_mem.insert(fg.hwnd, target_lang);
+                            }
+                            if let Some(def_l) = default_lang {
+                                if target_lang != def_l {
+                                    st.auto_switched_away = true;
+                                }
+                            }
+                            st.last_autofix = Some(UndoRecord {
+                                app: fg.exe_name.clone(),
+                                src_lang: lang,
+                                old_text: ts.old_tail.clone(),
+                                new_text: ts.new_tail.clone(),
+                                trailing_sep: "",
+                                is_shield: false,
+                                extra_strokes: Vec::new(),
+                            });
+                            st.send_task(WorkerTask::FixAndSwitch {
+                                backspaces,
+                                new_text: ts.new_tail,
+                                trailing_vk: None,
+                                target_lang,
+                                return_back: false,
+                                default_lang,
+                                old_text: ts.old_tail,
+                            });
                             return 1;
                         }
                     }

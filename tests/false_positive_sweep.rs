@@ -18,6 +18,11 @@ fn false_positive_sweep_thai_and_english_dictionaries() {
                 "{word} -> {} (EN:{:+.1} TH:{:+.1})",
                 res.en_text, res.en_score, res.th_score
             ));
+        } else if det
+            .detect_tail_switch(&en_t, &th_t, Lang::Th, false)
+            .is_some()
+        {
+            th_fp.push(format!("[tail] {word}"));
         }
     });
 
@@ -32,6 +37,11 @@ fn false_positive_sweep_thai_and_english_dictionaries() {
                 "{word} -> {} (EN:{:+.1} TH:{:+.1})",
                 res.th_text, res.en_score, res.th_score
             ));
+        } else if det
+            .detect_tail_switch(&en_t, &th_t, Lang::En, false)
+            .is_some()
+        {
+            en_fp.push(format!("[tail] {word}"));
         }
     });
 

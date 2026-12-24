@@ -134,6 +134,15 @@ pub struct DetectionResult {
     pub confidence: Confidence,
 }
 
+#[derive(Debug, Clone)]
+pub struct TailSwitch {
+    pub target_lang: Lang,
+    pub tail_chars: usize,
+    pub old_tail: String,
+    pub new_tail: String,
+    pub confidence: Confidence,
+}
+
 pub struct LanguageDetector {
     pub dict: Dictionary,
     pub shield: Shield,
@@ -593,5 +602,203 @@ impl LanguageDetector {
             prev_lang_hint,
             force_min_chars,
         )
+    }
+
+    /// Detect a language switch appended directly to the end of a word with no space,
+    /// e.g. `ทดสอบภาษาไทยะำหะำืเสรห้` (`ทดสอบภาษาไทย` + `testenglish`)
+    /// or `hellol;ylfu` (`hello` + `สวัสดี`).
+    pub fn detect_tail_switch(
+        &self,
+        en_text: &str,
+        th_text: &str,
+        current_lang: Lang,
+        is_boundary: bool,
+    ) -> Option<TailSwitch> {
+        if should_ignore(
+            en_text,
+            th_text,
+            &self.whitelist,
+            self.code_guard,
+            &self.dict,
+        )
+        .is_some()
+        {
+            return None;
+        }
+
+        let en_chars: Vec<char> = en_text.chars().collect();
+        let th_chars: Vec<char> = th_text.chars().collect();
+        let n = en_chars.len();
+        if n != th_chars.len() || n < 6 {
+            return None;
+        }
+
+        match current_lang {
+            Lang::Th => {
+                if self.dict.contains_th(th_text)
+                    || (!is_boundary && self.dict.has_th_prefix(th_text))
+                {
+                    return None;
+                }
+                let mut best: Option<(f32, usize, TailSwitch)> = None;
+                let max_split = n.saturating_sub(3);
+                for split in 2..=max_split {
+                    let tail_len = n - split;
+                    if tail_len > 14 {
+                        continue;
+                    }
+                    // Never slice in the middle of the Thai vowel sequence `าะ` (สระเอาะ)
+                    if th_chars[split - 1] == 'า' && th_chars[split] == 'ะ' {
+                        continue;
+                    }
+                    let prefix_th: String = th_chars[..split].iter().collect();
+                    let (ps, p_bad) = self.score_thai(&prefix_th, false);
+                    if p_bad || ps < 1.5 {
+                        continue;
+                    }
+                    let tail_en: String = en_chars[split..].iter().collect();
+                    let tail_th: String = th_chars[split..].iter().collect();
+                    if should_ignore(
+                        &tail_en,
+                        &tail_th,
+                        &self.whitelist,
+                        self.code_guard,
+                        &self.dict,
+                    )
+                    .is_some()
+                    {
+                        continue;
+                    }
+                    let (th_s, th_bad) = self.score_thai(&tail_th, !is_boundary);
+                    let (en_s, en_mid_bad, en_exact) = self.score_english(&tail_en, !is_boundary);
+                    if en_mid_bad {
+                        continue;
+                    }
+                    let tail_en_low = tail_en.to_ascii_lowercase();
+                    let diff = en_s - th_s;
+                    let strong_prefix =
+                        is_boundary || (tail_len >= 3 && self.dict.has_en_prefix(&tail_en_low));
+                    let matched_illegal = th_bad && en_s >= 5.0 && diff >= 14.0 && strong_prefix;
+                    let matched_exact = en_exact
+                        && tail_len >= 4
+                        && !self.dict.contains_th(&tail_th)
+                        && diff >= 6.0;
+                    if matched_illegal || matched_exact {
+                        let score_key = diff + if en_exact { 4.0 } else { 0.0 };
+                        let better = match &best {
+                            None => true,
+                            Some((bs, bsplit, _)) => {
+                                score_key > *bs + 0.01
+                                    || ((score_key - *bs).abs() <= 0.01 && split > *bsplit)
+                            }
+                        };
+                        if better {
+                            best = Some((
+                                score_key,
+                                split,
+                                TailSwitch {
+                                    target_lang: Lang::En,
+                                    tail_chars: tail_len,
+                                    old_tail: tail_th,
+                                    new_tail: tail_en,
+                                    confidence: if is_boundary {
+                                        Confidence::Boundary
+                                    } else {
+                                        Confidence::Instant
+                                    },
+                                },
+                            ));
+                        }
+                    }
+                }
+                if let Some((_, mut best_split, _)) = best {
+                    // Never slice off the leading consonant of a shifted/lowercase English word
+                    // (e.g. `ทดสอบภาษาไทย` + `หำสำ` -> `select`, not `หelect`).
+                    while best_split > 2 {
+                        let ext_en: String = en_chars[best_split - 1..].iter().collect();
+                        let ext_th: String = th_chars[best_split - 1..].iter().collect();
+                        let ext_low = ext_en.to_ascii_lowercase();
+                        let shorter_prefix: String = th_chars[..best_split - 1].iter().collect();
+                        let (sps, sp_bad) = self.score_thai(&shorter_prefix, false);
+                        let ext_is_shield = self.shield.matches_unsafe_word(&ext_th);
+                        let ext_is_en =
+                            self.dict.contains_en(&ext_low) || self.dict.has_en_prefix(&ext_low);
+                        if !sp_bad && sps >= 1.5 && (ext_is_en || ext_is_shield) {
+                            best_split -= 1;
+                        } else {
+                            break;
+                        }
+                    }
+                    let tail_en: String = en_chars[best_split..].iter().collect();
+                    let tail_th: String = th_chars[best_split..].iter().collect();
+                    return Some(TailSwitch {
+                        target_lang: Lang::En,
+                        tail_chars: n - best_split,
+                        old_tail: tail_th,
+                        new_tail: tail_en,
+                        confidence: if is_boundary {
+                            Confidence::Boundary
+                        } else {
+                            Confidence::Instant
+                        },
+                    });
+                }
+                None
+            }
+            Lang::En => {
+                if self.dict.contains_en(&en_text.to_ascii_lowercase()) {
+                    return None;
+                }
+                let mut best: Option<(f32, usize, TailSwitch)> = None;
+                let max_split = n.saturating_sub(4);
+                for split in 2..=max_split {
+                    let tail_len = n - split;
+                    if tail_len > 16 {
+                        continue;
+                    }
+                    let prefix_en: String = en_chars[..split].iter().collect();
+                    if !self.dict.contains_en(&prefix_en.to_ascii_lowercase()) {
+                        continue;
+                    }
+                    let tail_en: String = en_chars[split..].iter().collect();
+                    let tail_th: String = th_chars[split..].iter().collect();
+                    if !self.dict.contains_th(&tail_th) {
+                        continue;
+                    }
+                    let (th_s, th_bad) = self.score_thai(&tail_th, !is_boundary);
+                    if th_bad {
+                        continue;
+                    }
+                    let (en_s, _, _) = self.score_english(&tail_en, !is_boundary);
+                    let diff = th_s - en_s;
+                    if en_s <= -1.0 && diff >= 8.0 {
+                        let better = match &best {
+                            None => true,
+                            Some((bs, bsplit, _)) => {
+                                diff > *bs + 0.01 || ((diff - *bs).abs() <= 0.01 && split > *bsplit)
+                            }
+                        };
+                        if better {
+                            best = Some((
+                                diff,
+                                split,
+                                TailSwitch {
+                                    target_lang: Lang::Th,
+                                    tail_chars: tail_len,
+                                    old_tail: tail_en,
+                                    new_tail: tail_th,
+                                    confidence: if is_boundary {
+                                        Confidence::Boundary
+                                    } else {
+                                        Confidence::Instant
+                                    },
+                                },
+                            ));
+                        }
+                    }
+                }
+                best.map(|(_, _, ts)| ts)
+            }
+        }
     }
 }

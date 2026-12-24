@@ -75,3 +75,43 @@ fn allow_in_terminals_toggle_preserves_password_manager_exclusion() {
     assert_eq!(cfg.effective_mode_for_app("keepass.exe"), None);
     assert_eq!(cfg.effective_mode_for_app("1password.exe"), None);
 }
+
+#[test]
+fn concatenated_mixed_language_tail_switch() {
+    use sls::core::engine_sm::simulate_zero_switch;
+
+    let cfg = AppConfig::default();
+    let det = LanguageDetector::new(&cfg);
+
+    let sim1 = simulate_zero_switch(&det, &cfg, "ทดสอบภาษาไทยะำหะำืเสรห้", Lang::Th);
+    assert_eq!(sim1.output, "ทดสอบภาษาไทยtestenglish");
+    assert_eq!(sim1.end_lang, Lang::En);
+
+    let sim2 = simulate_zero_switch(&det, &cfg, "สวัสดีครับ้ำสสน", Lang::Th);
+    assert_eq!(sim2.output, "สวัสดีครับhello");
+    assert_eq!(sim2.end_lang, Lang::En);
+
+    let sim3 = simulate_zero_switch(&det, &cfg, "ทดสอบภาษาไทยหำสำแะ", Lang::Th);
+    assert_eq!(sim3.output, "ทดสอบภาษาไทยselect");
+    assert_eq!(sim3.end_lang, Lang::En);
+
+    let sim4 = simulate_zero_switch(&det, &cfg, "ทดสอบภาษาไทยหียำพ", Lang::Th);
+    assert_eq!(sim4.output, "ทดสอบภาษาไทยsuper");
+    assert_eq!(sim4.end_lang, Lang::En);
+
+    let sim5 = simulate_zero_switch(&det, &cfg, "hellol;ylfu", Lang::En);
+    assert_eq!(sim5.output, "helloสวัสดี");
+    assert_eq!(sim5.end_lang, Lang::Th);
+
+    // Real Thai phrases with no spaces must stay Thai untouched
+    for safe_th in [
+        "เพราะพริ้ง",
+        "ประเทศไทย",
+        "ทดสอบระบบภาษาไทย",
+        "สำนักงานสาธารณสุขอำเภอเมืองสตูล",
+    ] {
+        let sim = simulate_zero_switch(&det, &cfg, safe_th, Lang::Th);
+        assert_eq!(sim.output, safe_th, "unexpected split on '{safe_th}'");
+        assert_eq!(sim.end_lang, Lang::Th);
+    }
+}
