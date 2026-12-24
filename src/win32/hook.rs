@@ -441,7 +441,10 @@ pub unsafe extern "system" fn keyboard_hook_proc(
         }
     }
 
-    // Queue keystrokes while OS is actively switching layout
+    // Queue keystrokes while OS is actively switching layout — AND keep tracking
+    // them in `st.strokes` so back-to-back words in the opposite language
+    // (e.g. `บ้าน` immediately followed by `house` or `house` followed by `[hko`)
+    // are never forced blindly into the wrong language!
     if let Some(pend) = st.pending_lang {
         if fg.lang != Some(pend) {
             if is_mapped_vk(vk) {
@@ -451,9 +454,70 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                     shift: shift_eff,
                     caps: caps_on,
                 };
-                let ch = stroke.to_lang(pend);
                 st.last_key_ms = now;
                 st.last_activity_ms = now;
+
+                if st.buffer_lang != Some(pend) {
+                    st.reset_buffer();
+                    st.buffer_lang = Some(pend);
+                }
+                if st.strokes.len() >= 48 {
+                    st.reset_buffer();
+                    st.buffer_lang = Some(pend);
+                }
+                st.strokes.push(stroke);
+                st.buffer_id = st.buffer_id.wrapping_add(1);
+
+                // Check whether the user already pivoted back to the opposite language
+                if st.config.midword_autofix && st.strokes.len() >= 3 {
+                    let en_raw = convert_strokes(&st.strokes, Lang::En);
+                    let th_raw = convert_strokes(&st.strokes, Lang::Th);
+                    let res = st
+                        .detector
+                        .evaluate_strokes(&st.strokes, pend, false, None, None);
+                    if res.should_switch {
+                        let target_lang = res.target_lang.unwrap_or(pend.other());
+                        let grapheme_bs = is_terminal_exe(&fg.exe_name);
+                        let vis_len = st.strokes.len().saturating_sub(1);
+                        let vis_text = convert_strokes(&st.strokes[..vis_len], pend);
+                        let backspaces = count_visible_backspaces(&vis_text, grapheme_bs);
+                        let new_text = if target_lang == Lang::Th {
+                            res.th_text.clone()
+                        } else {
+                            res.en_text.clone()
+                        };
+                        let old_raw = if pend == Lang::En { en_raw } else { th_raw };
+                        st.reset_buffer();
+                        st.pending_lang = Some(target_lang);
+                        st.pending_until_ms = now + 240;
+                        request_layout(target_lang);
+                        st.prev_lang_hint = Some(target_lang);
+                        if fg.hwnd != 0 {
+                            st.window_lang_mem.insert(fg.hwnd, target_lang);
+                        }
+                        st.last_autofix = Some(UndoRecord {
+                            app: fg.exe_name.clone(),
+                            src_lang: pend,
+                            old_text: old_raw.clone(),
+                            new_text: new_text.clone(),
+                            trailing_sep: "",
+                            is_shield: res.confidence == Confidence::Shield,
+                            extra_strokes: Vec::new(),
+                        });
+                        st.send_task(WorkerTask::FixAndSwitch {
+                            backspaces,
+                            new_text,
+                            trailing_vk: None,
+                            target_lang,
+                            return_back: false,
+                            default_lang,
+                            old_text: old_raw,
+                        });
+                        return 1;
+                    }
+                }
+
+                let ch = stroke.to_lang(pend);
                 if let Some(u) = st.last_autofix.as_mut() {
                     u.extra_strokes.push(stroke);
                 }
@@ -465,7 +529,11 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                 if vk == VK_RETURN {
                     st.reset_sentence();
                 } else if vk == VK_SPACE {
+                    st.reset_buffer();
                     st.last_autofix = None;
+                } else if vk == VK_BACK && !st.strokes.is_empty() {
+                    st.strokes.pop();
+                    st.buffer_id = st.buffer_id.wrapping_add(1);
                 }
                 st.last_activity_ms = now;
                 st.send_task(WorkerTask::TypeVk(vk));

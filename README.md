@@ -62,7 +62,7 @@ flowchart LR
 
 | ตัวชี้วัด | ผลจริง (Windows x64 Release) |
 | :--- | :--- |
-| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.54 MB`** (`1,617,920 bytes`) |
+| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.54 MB`** (`1,618,944 bytes`) |
 | หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.79 MB`** (Working Set `10.67 MB` รวม Win32 DLLs) |
 | ชุดทดสอบ Benchmark + Zero-Flash Shield (`--bench`) | **`53/53 (100.0%)`** |
 | False Positive Sweep — คลังคำไทย (PyThaiNLP) | **`0 / 62,055 คำ`** (`0%`) |
