@@ -18,6 +18,50 @@ pub const DEFAULT_WHITELIST: &[&str] = &[
     "npm",
     "npx",
     "wsl",
+    "mkdir",
+    "rmdir",
+    "grep",
+    "scp",
+    "rsync",
+    "chmod",
+    "chown",
+    "htop",
+    "curl",
+    "awk",
+    "sed",
+    "kubectl",
+    "pytest",
+    "cmake",
+    "cargo",
+    "rustc",
+    "nvme",
+    "pcie",
+    "llvm",
+    "wasm",
+    "simd",
+    "cuda",
+    "uuid",
+    "uefi",
+    "bios",
+    "dhcp",
+    "smtp",
+    "imap",
+    "ldap",
+    "oidc",
+    "cors",
+    "csrf",
+    "xss",
+    "utf8",
+    "eol",
+    "eof",
+    "grpc",
+    "msvc",
+    "amd64",
+    "arm64",
+    "aarch64",
+    "x86",
+    "x64",
+    "tui",
     "err",
     "fb",
     "ig",
@@ -418,6 +462,225 @@ pub fn is_array_index(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':' || b == b'.')
 }
 
+/// Protect mixed-case technical acronyms with short lowercase suffixes/plurals,
+/// e.g. `PCIe`, `NVMe`, `APIs`, `URLs`, `IDs`, `CPUs`, `SDKs`, `PDFs`, `WiFi`.
+pub fn is_acronym_with_suffix(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() < 3 || b.len() > 10 || !b.iter().all(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    let upper_prefix = b.iter().take_while(|c| c.is_ascii_uppercase()).count();
+    let lower_suffix = b.len() - upper_prefix;
+    upper_prefix >= 2
+        && (1..=2).contains(&lower_suffix)
+        && b[upper_prefix..].iter().all(|c| c.is_ascii_lowercase())
+}
+
+/// Protect version tags while typing in EN mode, e.g. `v1.`, `v1.0.2`, `v2.1-beta.1`.
+pub fn is_version_tag(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() < 3 || !matches!(b[0], b'v' | b'V') || !b[1].is_ascii_digit() {
+        return false;
+    }
+    let mut has_dot = false;
+    for &c in &b[1..] {
+        if c == b'.' {
+            has_dot = true;
+        } else if !(c.is_ascii_alphanumeric() || c == b'-' || c == b'_') {
+            return false;
+        }
+    }
+    has_dot
+}
+
+/// Protect `host:port` / `localhost:8080` / `127.0.0.1:3000` in EN mode.
+pub fn is_host_port(s: &str, dict: &Dictionary, whitelist: &HashSet<String>) -> bool {
+    let Some((host, port)) = s.split_once(':') else {
+        return false;
+    };
+    if host.len() < 2 || port.is_empty() || port.len() > 5 {
+        return false;
+    }
+    if !port.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    if host.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+        return host.contains('.');
+    }
+    let hl = host.to_ascii_lowercase();
+    host.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        && (hl == "localhost"
+            || host.contains('.')
+            || dict.contains_en(&hl)
+            || whitelist.contains(&hl))
+}
+
+/// Protect Rust/C++ scope resolution paths like `std::io`, `std::io::Result<()>`, `pkg::mod`.
+pub fn is_scope_path(s: &str) -> bool {
+    let Some((head, _tail)) = s.split_once("::") else {
+        return false;
+    };
+    !head.is_empty() && head.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Protect platform/arch target triples like `x86_64-pc-windows-msvc` or `x86_64`.
+pub fn is_target_or_arch_token(s: &str) -> bool {
+    let low = s.to_ascii_lowercase();
+    const ARCH_PREFIXES: &[&str] = &[
+        "x86_64", "x86-64", "x86", "x64", "aarch64", "arm64", "i686", "i386", "win32", "win64",
+        "sha256", "sha512", "utf8", "utf16",
+    ];
+    ARCH_PREFIXES.iter().any(|p| {
+        low == *p
+            || (low.starts_with(p)
+                && matches!(low.as_bytes().get(p.len()), Some(b'-' | b'_' | b'.')))
+    })
+}
+
+/// Protect dotted identifiers/filenames like `df.loc`, `obj.prop`, `config.toml`, `README.md`
+/// in EN mode without suppressing Thai `ใ` words typed on EN layout.
+pub fn is_dotted_identifier(s: &str, dict: &Dictionary, whitelist: &HashSet<String>) -> bool {
+    let trimmed = s.trim_end_matches(&[';', ',', ')', ']'][..]);
+    let base_before_bracket = trimmed.split('[').next().unwrap_or(trimmed);
+    let base_before_paren = base_before_bracket
+        .split('(')
+        .next()
+        .unwrap_or(base_before_bracket);
+    let Some((left, right)) = base_before_paren.split_once('.') else {
+        return false;
+    };
+    if left.len() < 2 || right.is_empty() {
+        return false;
+    }
+    if !left.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        || !right
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
+    {
+        return false;
+    }
+    let ll = left.to_ascii_lowercase();
+    let rl = right.to_ascii_lowercase();
+    let left_ok = dict.contains_en(&ll)
+        || whitelist.contains(&ll)
+        || matches!(
+            ll.as_str(),
+            "df" | "arr"
+                | "obj"
+                | "pkg"
+                | "mod"
+                | "req"
+                | "res"
+                | "ctx"
+                | "cfg"
+                | "src"
+                | "fs"
+                | "io"
+        );
+    let right_ext = matches!(
+        rl.rsplit('.').next().unwrap_or(""),
+        "rs" | "py"
+            | "js"
+            | "ts"
+            | "jsx"
+            | "tsx"
+            | "md"
+            | "toml"
+            | "yaml"
+            | "yml"
+            | "json"
+            | "xml"
+            | "html"
+            | "css"
+            | "txt"
+            | "csv"
+            | "pdf"
+            | "png"
+            | "jpg"
+            | "svg"
+            | "exe"
+            | "dll"
+            | "bat"
+            | "ps1"
+            | "sh"
+            | "lock"
+            | "log"
+            | "cfg"
+            | "ini"
+            | "sql"
+            | "go"
+            | "java"
+            | "cpp"
+            | "hpp"
+            | "c"
+            | "h"
+    );
+    left_ok
+        && (right_ext
+            || !TH_EN_COLLISIONS.contains(&ll.as_str())
+            || dict.contains_en(&rl)
+            || dict.has_en_prefix(&rl))
+}
+
+/// Protect single-quoted string literals like `'col'`, `'col']`, `'id',` in EN mode.
+pub fn is_single_quoted_literal(s: &str) -> bool {
+    let trimmed = s.trim_end_matches(&[',', ';', ')', ']'][..]);
+    let Some(inner) = trimmed
+        .strip_prefix('\'')
+        .and_then(|t| t.strip_suffix('\''))
+    else {
+        return false;
+    };
+    !inner.is_empty()
+        && inner
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.')
+}
+
+/// Protect relative POSIX/repo paths like `src/core/detector.rs` or `tests/real_world_stress.rs`.
+pub fn is_relative_path(s: &str, dict: &Dictionary, whitelist: &HashSet<String>) -> bool {
+    if !s.contains('/') || s.starts_with('/') {
+        return false;
+    }
+    let parts: Vec<&str> = s.split('/').collect();
+    if parts.len() < 2 || parts[0].len() < 2 {
+        return false;
+    }
+    let first = parts[0].to_ascii_lowercase();
+    let first_ok = dict.contains_en(&first)
+        || whitelist.contains(&first)
+        || matches!(
+            first.as_str(),
+            "src"
+                | "lib"
+                | "bin"
+                | "doc"
+                | "docs"
+                | "tests"
+                | "test"
+                | "core"
+                | "win32"
+                | "app"
+                | "pkg"
+                | "cmd"
+                | "scripts"
+                | "assets"
+                | "dict"
+                | "dist"
+                | "target"
+                | "config"
+        );
+    if !first_ok {
+        return false;
+    }
+    parts.iter().all(|p| {
+        p.is_empty()
+            || p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.')
+    })
+}
+
 pub fn should_ignore(
     en_text: &str,
     th_text: &str,
@@ -465,6 +728,32 @@ pub fn should_ignore_for_lang(
     }
     if let Some(reason) = code_guard_reason(en_text, code_guard_enabled, dict) {
         return Some(reason);
+    }
+    if current_lang == Lang::En && code_guard_enabled && !dict.contains_th(th_text) {
+        if is_acronym_with_suffix(en_text) {
+            return Some("Acronym");
+        }
+        if is_version_tag(en_text) {
+            return Some("Version");
+        }
+        if is_host_port(en_text, dict, whitelist) {
+            return Some("HostPort");
+        }
+        if is_scope_path(en_text) {
+            return Some("ScopePath");
+        }
+        if is_target_or_arch_token(en_text) {
+            return Some("ArchToken");
+        }
+        if is_dotted_identifier(en_text, dict, whitelist) {
+            return Some("DottedIdent");
+        }
+        if is_relative_path(en_text, dict, whitelist) {
+            return Some("RelPath");
+        }
+        if is_single_quoted_literal(en_text) {
+            return Some("QuotedLiteral");
+        }
     }
     None
 }

@@ -552,6 +552,49 @@ impl LanguageDetector {
                         && th_text.chars().count() >= 4
                         && diff >= 7.0)
                 {
+                    // Wait when typing a strict prefix of an EN whitelist command/acronym
+                    // (e.g. `mkd` -> `mkdir`, `rmd` -> `rmdir`, `gre` -> `grep`).
+                    if en_text.len() >= 3
+                        && en_text.bytes().all(|b| b.is_ascii_alphabetic())
+                        && self.whitelist.iter().any(|w| {
+                            w.len() > en_low.len() && w.is_ascii() && w.starts_with(en_low.as_str())
+                        })
+                    {
+                        return DetectionResult {
+                            should_switch: false,
+                            target_lang: None,
+                            en_text: en_text.to_string(),
+                            th_text: th_text.to_string(),
+                            en_score,
+                            th_score,
+                            confidence: Confidence::None,
+                        };
+                    }
+                    // Wait when typing a single-quoted EN string literal like `'col'`, `'id'`,
+                    // as long as the Thai rendering isn't a real Thai word/prefix (e.g. `'ko` = `งาน`).
+                    if let Some(after_q) = en_text.strip_prefix('\'') {
+                        let inner = after_q
+                            .trim_end_matches(&['\'', ',', ';', ')', ']'][..])
+                            .to_ascii_lowercase();
+                        if inner.len() >= 2
+                            && inner
+                                .bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                            && !self.dict.contains_th(th_text)
+                            && !self.dict.has_th_prefix(th_text)
+                            && (self.dict.contains_en(&inner) || self.dict.has_en_prefix(&inner))
+                        {
+                            return DetectionResult {
+                                should_switch: false,
+                                target_lang: None,
+                                en_text: en_text.to_string(),
+                                th_text: th_text.to_string(),
+                                en_score,
+                                th_score,
+                                confidence: Confidence::None,
+                            };
+                        }
+                    }
                     // Do not turn array-indexing syntax like `result[0]` into Thai while still being typed.
                     if let Some((base, rest)) = en_text.split_once('[') {
                         if !base.is_empty()
@@ -600,8 +643,19 @@ impl LanguageDetector {
                         };
                     }
                 } else if !self.dict.has_th_prefix(th_text)
+                    && !self.matches_th_phrase(th_text, true)
                     && ((th_hard_illegal && en_score >= 2.0 && diff >= 6.5)
-                        || (en_exact && !th_exact && en_text.chars().count() >= 4 && diff >= 7.0))
+                        || (en_exact && !th_exact && en_text.chars().count() >= 4 && diff >= 7.0)
+                        || (en_exact
+                            && !th_exact
+                            && en_text.chars().count() >= 4
+                            && diff >= 3.0
+                            && self.shield.enabled
+                            && self
+                                .shield
+                                .rules
+                                .iter()
+                                .any(|r| th_text.ends_with(&r.trigger))))
                 {
                     return DetectionResult {
                         should_switch: true,
@@ -625,6 +679,46 @@ impl LanguageDetector {
             th_score,
             confidence: Confidence::None,
         }
+    }
+
+    /// Check whether `th_text` can be segmented into known Thai words of length >= 2
+    /// (`allow_trailing_prefix == true` also allows the final segment to be a valid Thai prefix).
+    fn matches_th_phrase(&self, th_text: &str, allow_trailing_prefix: bool) -> bool {
+        let chars: Vec<char> = th_text.chars().collect();
+        let n = chars.len();
+        if n < 2 {
+            return false;
+        }
+        let mut dp = vec![false; n + 1];
+        dp[0] = true;
+        let max_len = self.dict.max_th_chars;
+        let mut tmp = String::with_capacity(64);
+        for i in 0..n {
+            if !dp[i] {
+                continue;
+            }
+            if allow_trailing_prefix && i > 0 {
+                tmp.clear();
+                for &c in &chars[i..n] {
+                    tmp.push(c);
+                }
+                if (self.dict.contains_th(&tmp) && self.shield.allowed_for(&tmp).is_none())
+                    || (self.shield.allowed_for(&tmp).is_none() && self.dict.has_th_prefix(&tmp))
+                {
+                    return true;
+                }
+            }
+            let limit = max_len.min(n - i);
+            tmp.clear();
+            for j in 1..=limit {
+                tmp.push(chars[i + j - 1]);
+                if j >= 2 && self.dict.contains_th(&tmp) && self.shield.allowed_for(&tmp).is_none()
+                {
+                    dp[i + j] = true;
+                }
+            }
+        }
+        dp[n]
     }
 
     pub fn evaluate_strokes(
@@ -679,8 +773,13 @@ impl LanguageDetector {
 
         match current_lang {
             Lang::Th => {
+                let en_low = en_text.to_ascii_lowercase();
                 if self.dict.contains_th(th_text)
                     || (!is_boundary && self.dict.has_th_prefix(th_text))
+                    || self.matches_th_phrase(th_text, !is_boundary)
+                    || (en_text.bytes().all(|b| b.is_ascii_alphabetic())
+                        && (self.dict.contains_en(&en_low)
+                            || (!is_boundary && self.dict.has_en_prefix(&en_low))))
                 {
                     return None;
                 }
@@ -699,12 +798,29 @@ impl LanguageDetector {
                     {
                         continue;
                     }
-                    // Never slice inside an in-progress Thai word in an unspaced multi-word
-                    // Thai phrase (e.g. `เพิ่ม` + `คำแนะนำ` must not split `คำ` into `ค` + `ำแน` -> `eco`).
+                    let tail_en: String = en_chars[split..].iter().collect();
+                    let tail_th: String = th_chars[split..].iter().collect();
+                    // Never slice when the tail itself is still a valid Thai word prefix.
+                    if !is_boundary && self.dict.has_th_prefix(&tail_th) {
+                        continue;
+                    }
+                    // Never slice strictly inside a known Thai dictionary word in an unspaced phrase
+                    // (e.g. `แนะนำ` + `หรือ` must not split `แนะนำ` into `แน` + `ะนำห` -> `toes`).
                     let spans_thai_word = (split.saturating_sub(8)..split).any(|start| {
-                        let span: String = th_chars[start..].iter().collect();
-                        self.dict.contains_th(&span)
-                            || (!is_boundary && self.dict.has_th_prefix(&span))
+                        let end_limit = n.min(start + self.dict.max_th_chars);
+                        for end in (split + 1)..=end_limit {
+                            if end - start < 3 {
+                                continue;
+                            }
+                            let span: String = th_chars[start..end].iter().collect();
+                            if self.dict.contains_th(&span) {
+                                return true;
+                            }
+                            if end == n && !is_boundary && self.dict.has_th_prefix(&span) {
+                                return true;
+                            }
+                        }
+                        false
                     });
                     if spans_thai_word {
                         continue;
@@ -714,8 +830,6 @@ impl LanguageDetector {
                     if p_bad || ps < 1.5 {
                         continue;
                     }
-                    let tail_en: String = en_chars[split..].iter().collect();
-                    let tail_th: String = th_chars[split..].iter().collect();
                     // Only switch TH->EN mid-phrase for clean alphabetic English words
                     // (never for shifted/punctuation accidents like `าร์ว` -> `kiN;`).
                     let tail_is_clean_alpha = tail_en.bytes().all(|b| b.is_ascii_alphabetic())

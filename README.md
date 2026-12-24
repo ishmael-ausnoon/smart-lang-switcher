@@ -60,16 +60,17 @@ flowchart LR
 
 ---
 
-## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.2`)
+## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.3`)
 
 | ตัวชี้วัด | ผลจริง (Windows x64 Release) |
 | :--- | :--- |
-| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.55 MB`** (`1,627,136 bytes`) |
-| หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.79 MB`** (Working Set `10.67 MB` รวม Win32 DLLs) |
+| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.56 MB`** (`1,635,840 bytes`) |
+| หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.78 MB`** (Working Set `11.93 MB` รวม Win32 DLLs) |
 | ชุดทดสอบ Benchmark + Zero-Flash Shield (`--bench`) | **`53/53 (100.0%)`** |
 | False Positive Sweep — คลังคำไทย (PyThaiNLP) | **`0 / 62,055 คำ`** (`0%`) |
 | False Positive Sweep — คลังคำอังกฤษ | **`0 / 17,087 คำ`** (`0%`) |
 | Progressive Stress Test (พิมพ์ทีละตัว: 50+ ประโยคไทย, 35+ อังกฤษ/โค้ด, 62k TH + 17k EN) | **หลอน `0` คำ** (12/12 เคสแปลงคำผิดแป้นผ่านครบ) |
+| Torture Suite (42,849 คู่คำไทยติดกัน, แชท/ราชการ, 27 เคส EN/Code/CLI, 44 Shield, EN→TH 94 + TH→EN 98) | **หลอน `0` คำ / หลุด `0` คำ** |
 | `cargo clippy --all-targets -- -D warnings` | **0 warnings / 0 errors** |
 
 ---
@@ -126,7 +127,7 @@ smart-lang-switcher/
 │   ├── config.rs              # โหลด/บันทึก %APPDATA%\SmartLangSwitcher\config.toml
 │   ├── core/                  # Pure Rust (Zero Win32): keymap, dict, shield, guards, detector, engine_sm, bench
 │   └── win32/                 # Windows-only: hook, worker, input, layout, context, clipboard, osd, tray, startup, single_instance
-├── tests/                     # detector_tests, shield_zero_flash, false_positive_sweep
+├── tests/                     # detector_tests, shield_zero_flash, false_positive_sweep, real_world_stress, torture_suite
 ├── scripts/                   # build-release.ps1, check-footprint.ps1
 └── docs/
     ├── plan.md                # พิมพ์เขียวและสถาปัตยกรรม
