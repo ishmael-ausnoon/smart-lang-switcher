@@ -161,7 +161,7 @@ pub fn switch_os_layout(target: Lang, method: SwitchMethod, fallback: FallbackSh
                     }
                 }
             }
-            match poll_until_target(80) {
+            match poll_until_target(120) {
                 Some(true) => return true,
                 None => return false,
                 Some(false) => {}

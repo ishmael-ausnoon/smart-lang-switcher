@@ -475,6 +475,11 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                     let res = st
                         .detector
                         .evaluate_strokes(&st.strokes, pend, false, None, None);
+                    let old_raw = if pend == Lang::En {
+                        en_raw.clone()
+                    } else {
+                        th_raw.clone()
+                    };
                     if res.should_switch {
                         let target_lang = res.target_lang.unwrap_or(pend.other());
                         let grapheme_bs = is_terminal_exe(&fg.exe_name);
@@ -486,7 +491,6 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         } else {
                             res.en_text.clone()
                         };
-                        let old_raw = if pend == Lang::En { en_raw } else { th_raw };
                         st.reset_buffer();
                         st.pending_lang = Some(target_lang);
                         st.pending_until_ms = now + 240;
@@ -512,6 +516,47 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             return_back: false,
                             default_lang,
                             old_text: old_raw,
+                        });
+                        return 1;
+                    } else if let Some(ts) = st
+                        .detector
+                        .detect_tail_switch(&en_raw, &th_raw, pend, false)
+                    {
+                        let target_lang = ts.target_lang;
+                        let grapheme_bs = is_terminal_exe(&fg.exe_name);
+                        let tail_start = st.strokes.len().saturating_sub(ts.tail_chars);
+                        let vis_end = st.strokes.len().saturating_sub(1);
+                        let vis_tail = if tail_start < vis_end {
+                            convert_strokes(&st.strokes[tail_start..vis_end], pend)
+                        } else {
+                            String::new()
+                        };
+                        let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
+                        st.reset_buffer();
+                        st.pending_lang = Some(target_lang);
+                        st.pending_until_ms = now + 240;
+                        request_layout(target_lang);
+                        st.prev_lang_hint = Some(target_lang);
+                        if fg.hwnd != 0 {
+                            st.window_lang_mem.insert(fg.hwnd, target_lang);
+                        }
+                        st.last_autofix = Some(UndoRecord {
+                            app: fg.exe_name.clone(),
+                            src_lang: pend,
+                            old_text: ts.old_tail.clone(),
+                            new_text: ts.new_tail.clone(),
+                            trailing_sep: "",
+                            is_shield: false,
+                            extra_strokes: Vec::new(),
+                        });
+                        st.send_task(WorkerTask::FixAndSwitch {
+                            backspaces,
+                            new_text: ts.new_tail,
+                            trailing_vk: None,
+                            target_lang,
+                            return_back: false,
+                            default_lang,
+                            old_text: ts.old_tail,
                         });
                         return 1;
                     }
@@ -767,6 +812,59 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                 old_text: old_raw,
                             });
                         }
+                        return 1;
+                    } else if let Some(ts) =
+                        st.detector.detect_tail_switch(&en_raw, &th_raw, lang, true)
+                    {
+                        let target_lang = ts.target_lang;
+                        let backspaces =
+                            count_visible_backspaces(&ts.old_tail, is_terminal_exe(&fg.exe_name));
+                        st.reset_buffer();
+                        st.prev_lang_hint = Some(target_lang);
+                        if fg.hwnd != 0 {
+                            st.window_lang_mem.insert(fg.hwnd, target_lang);
+                        }
+                        let mut return_back = false;
+                        if let Some(def_l) = default_lang {
+                            if target_lang != def_l {
+                                if (vk == VK_RETURN && st.config.return_on_enter)
+                                    || (vk == VK_SPACE && st.config.return_on_space)
+                                {
+                                    return_back = true;
+                                } else {
+                                    st.auto_switched_away = true;
+                                    st.pending_lang = Some(target_lang);
+                                    st.pending_until_ms = now + 240;
+                                    request_layout(target_lang);
+                                }
+                            }
+                        } else if mode == AppMode::ZeroSwitch {
+                            st.pending_lang = Some(target_lang);
+                            st.pending_until_ms = now + 240;
+                            request_layout(target_lang);
+                        }
+                        st.last_autofix = if vk == VK_SPACE {
+                            Some(UndoRecord {
+                                app: fg.exe_name.clone(),
+                                src_lang: lang,
+                                old_text: ts.old_tail.clone(),
+                                new_text: ts.new_tail.clone(),
+                                trailing_sep: " ",
+                                is_shield: false,
+                                extra_strokes: Vec::new(),
+                            })
+                        } else {
+                            None
+                        };
+                        st.send_task(WorkerTask::FixAndSwitch {
+                            backspaces,
+                            new_text: ts.new_tail,
+                            trailing_vk: Some(vk),
+                            target_lang,
+                            return_back,
+                            default_lang,
+                            old_text: ts.old_tail,
+                        });
                         return 1;
                     }
                 }
@@ -1185,7 +1283,11 @@ pub fn run_timer_watchdog(
                     {
                         let en_raw = convert_strokes(&st.strokes, Lang::En);
                         let th_raw = convert_strokes(&st.strokes, Lang::Th);
-                        let old_raw = if buf_lang == Lang::En { en_raw } else { th_raw };
+                        let old_raw = if buf_lang == Lang::En {
+                            en_raw.clone()
+                        } else {
+                            th_raw.clone()
+                        };
                         let bl_key = (fg.exe_name.clone(), buf_lang, old_raw.to_ascii_lowercase());
                         if !st.session_undo_blacklist.contains(&bl_key) {
                             let res = st.detector.evaluate_strokes(
@@ -1246,6 +1348,47 @@ pub fn run_timer_watchdog(
                                         old_text: old_raw,
                                     });
                                 }
+                            } else if let Some(ts) = st
+                                .detector
+                                .detect_tail_switch(&en_raw, &th_raw, buf_lang, true)
+                            {
+                                let target_lang = ts.target_lang;
+                                let count = count_visible_backspaces(
+                                    &ts.old_tail,
+                                    is_terminal_exe(&fg.exe_name),
+                                );
+                                let def_l = mode.default_lang();
+                                st.reset_buffer();
+                                st.pending_lang = Some(target_lang);
+                                st.pending_until_ms = now + 240;
+                                request_layout(target_lang);
+                                st.prev_lang_hint = Some(target_lang);
+                                if fg.hwnd != 0 {
+                                    st.window_lang_mem.insert(fg.hwnd, target_lang);
+                                }
+                                if let Some(d) = def_l {
+                                    if target_lang != d {
+                                        st.auto_switched_away = true;
+                                    }
+                                }
+                                st.last_autofix = Some(UndoRecord {
+                                    app: fg.exe_name,
+                                    src_lang: buf_lang,
+                                    old_text: ts.old_tail.clone(),
+                                    new_text: ts.new_tail.clone(),
+                                    trailing_sep: "",
+                                    is_shield: false,
+                                    extra_strokes: Vec::new(),
+                                });
+                                st.send_task(WorkerTask::FixAndSwitch {
+                                    backspaces: count,
+                                    new_text: ts.new_tail,
+                                    trailing_vk: None,
+                                    target_lang,
+                                    return_back: false,
+                                    default_lang: def_l,
+                                    old_text: ts.old_tail,
+                                });
                             }
                         }
                     }

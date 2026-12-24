@@ -116,6 +116,30 @@ pub fn simulate_zero_switch(
                         lang: curr_lang,
                         sep: ' ',
                     });
+                } else if let Some(ts) =
+                    detector.detect_tail_switch(&buf_en, &buf_th, curr_lang, true)
+                {
+                    if output.ends_with(&ts.old_tail) {
+                        pop_chars(&mut output, ts.tail_chars);
+                        output.push_str(&ts.new_tail);
+                    }
+                    output.push(' ');
+                    events.push(format!(
+                        "[ตัวที่ {} / Space ต่อท้าย] สลับลื่นไหล {}->{}: '{}' -> '{}'",
+                        idx + 1,
+                        curr_lang.as_upper(),
+                        ts.target_lang.as_upper(),
+                        ts.old_tail,
+                        ts.new_tail
+                    ));
+                    curr_lang = ts.target_lang;
+                    prev_lang_hint = Some(curr_lang);
+                    history.push(SimWord {
+                        en: buf_en.clone(),
+                        th: buf_th.clone(),
+                        lang: curr_lang,
+                        sep: ' ',
+                    });
                 } else {
                     output.push(' ');
                     history.push(SimWord {
