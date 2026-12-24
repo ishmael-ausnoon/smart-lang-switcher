@@ -60,12 +60,12 @@ flowchart LR
 
 ---
 
-## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.3`)
+## ผลลัพธ์จริงจากการ Build & ทดสอบ (`v1.0.4`)
 
 | ตัวชี้วัด | ผลจริง (Windows x64 Release) |
 | :--- | :--- |
-| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.56 MB`** (`1,635,840 bytes`) |
-| หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.78 MB`** (Working Set `11.93 MB` รวม Win32 DLLs) |
+| ขนาดไฟล์ `sls.exe` (รวมคลังคำ + ไอคอน + static CRT) | **`1.57 MB`** (`1,649,664 bytes`) |
+| หน่วยความจำจริง (Private Memory ขณะพัก) | **`1.78 MB`** (Working Set `10.84 MB` รวม Win32 DLLs) |
 | ชุดทดสอบ Benchmark + Zero-Flash Shield (`--bench`) | **`53/53 (100.0%)`** |
 | False Positive Sweep — คลังคำไทย (PyThaiNLP) | **`0 / 62,055 คำ`** (`0%`) |
 | False Positive Sweep — คลังคำอังกฤษ | **`0 / 17,087 คำ`** (`0%`) |
@@ -165,7 +165,7 @@ smart-lang-switcher/
    *(สคริปต์จะตรวจทั้ง `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --release`, `--bench` และต้องไม่มี False Positive ในคลังคำไทย 62,000+ คำ)*
 3. หากพบคำที่สลับผิดหรือตกหล่น สามารถแจ้งได้ทันทีโดยไม่ต้องส่งข้อมูลออกเบื้องหลัง (Zero Network — โปรแกรมแค่เปิด Browser เฉพาะตอนคุณกดเอง):
    - **GitHub Issue (แนะนำ):** คลิกขวาไอคอน System Tray → **`รายงานคำผิด (GitHub)`** ระบบจะเติมคำที่เพิ่งสลับผิด (mask คำเสี่ยงอัตโนมัติ), โหมด, เวอร์ชัน และชื่อ `.exe` ให้ตรวจก่อนกดส่ง และมีบอท GitHub Actions รัน `sls --sim` ช่วยติดป้าย `verified-bug` / `cannot-reproduce` อัตโนมัติ
-   - **Google Form (สำหรับคนไม่มี GitHub):** ใส่ลิงก์ `https://...` ใน `google_form_url` ของ `config.toml` (รองรับ placeholder `{typed}`, `{output}`, `{direction}`, `{mode}`, `{app}`, `{version}`) เพื่อเปิดเมนู **`รายงานคำผิด (Google Form)...`** ใน System Tray
+   - **Google Form (พร้อมใช้ทันที ไม่ต้องมี GitHub):** คลิกขวาไอคอน System Tray → **`รายงานคำผิด (Google Form)...`** ระบบจะเติม `{typed}`, `{output}`, `{direction}`, `{mode}`, `{app}`, `{version}` ให้อัตโนมัติ (หรือเปลี่ยน/ปิดได้ผ่าน `google_form_url` ใน `config.toml`)
    *(ดูรายละเอียดพิมพ์เขียวเชิงเทคนิคเพิ่มเติมได้ที่ [docs/plan.md](docs/plan.md))*
 
 ---

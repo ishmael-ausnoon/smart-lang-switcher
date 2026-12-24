@@ -236,5 +236,11 @@ mod tests {
         assert!(build_google_form_url("http://insecure.example/form", &draft).is_none());
         assert!(build_google_form_url("file:///C:/Windows/System32/cmd.exe", &draft).is_none());
         assert!(build_google_form_url("", &draft).is_none());
+
+        let default_gf =
+            build_google_form_url(&cfg.google_form_url, &draft).expect("default google form url");
+        assert!(default_gf.starts_with("https://docs.google.com/forms/d/e/"));
+        assert!(!default_gf.contains("{typed}"));
+        assert!(default_gf.contains("WindowsTerminal.exe"));
     }
 }

@@ -7,6 +7,7 @@ pub const APP_NAME: &str = "Smart Lang Switcher";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const APP_AUTHOR: &str = "นายอิสมาแอล อุสนุน";
 pub const APP_ORG: &str = "";
+pub const DEFAULT_GOOGLE_FORM_URL: &str = "https://docs.google.com/forms/d/e/1FAIpQLSdWpTqaywfO3Yms_OQbomMkl18t_r4FHJ12ZC7uplrHEHiMSg/viewform?usp=pp_url&entry.160225905={typed}&entry.1044858706={output}&entry.316953522={direction}&entry.1565135456={mode}&entry.160460422={app}&entry.2056581557={version}";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -201,7 +202,7 @@ impl Default for AppConfig {
             enable_shift_backspace: true,
             enable_shift_capslock: true,
             hotkey: "F9".to_string(),
-            google_form_url: String::new(),
+            google_form_url: DEFAULT_GOOGLE_FORM_URL.to_string(),
             min_chars: 3,
             word_idle_ms: 550,
             return_on_enter: true,

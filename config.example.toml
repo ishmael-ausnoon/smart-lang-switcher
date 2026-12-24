@@ -59,10 +59,10 @@ shield_rules = [
 # คำยกเว้นเพิ่มเติม (ห้ามสลับ)
 whitelist = []
 
-# ลิงก์ Google Form สำรองสำหรับแจ้งคำผิด (กรณีไม่มีบัญชี GitHub)
+# ลิงก์ Google Form สำหรับแจ้งคำผิด (กรณีไม่มีบัญชี GitHub)
 # รองรับ placeholder: {typed}, {output}, {direction}, {mode}, {app}, {version}
-# ต้องขึ้นต้นด้วย https:// เท่านั้น — ปล่อยว่างไว้ถ้าใช้เฉพาะ GitHub Issue
-google_form_url = ""
+# ต้องขึ้นต้นด้วย https:// เท่านั้น — ปล่อยว่างไว้ถ้าต้องการปิดเมนู Google Form
+google_form_url = "https://docs.google.com/forms/d/e/1FAIpQLSdWpTqaywfO3Yms_OQbomMkl18t_r4FHJ12ZC7uplrHEHiMSg/viewform?usp=pp_url&entry.160225905={typed}&entry.1044858706={output}&entry.316953522={direction}&entry.1565135456={mode}&entry.160460422={app}&entry.2056581557={version}"
 
 # กฎแยกตามโปรแกรม (โหมด: zero_switch | en_default | th_default | manual | ignore)
 [per_app_rules]
