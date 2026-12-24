@@ -164,7 +164,14 @@ pub fn simulate_zero_switch(
             continue;
         }
 
-        let (en_c, th_c) = convert_text_pair(&raw_ch.to_string(), start_lang);
+        let char_src = if ('\u{0E00}'..='\u{0E7F}').contains(&raw_ch) {
+            Lang::Th
+        } else if raw_ch.is_ascii() {
+            Lang::En
+        } else {
+            start_lang
+        };
+        let (en_c, th_c) = convert_text_pair(&raw_ch.to_string(), char_src);
         let en_ch = en_c.chars().next().unwrap_or(raw_ch);
         let th_ch = th_c.chars().next().unwrap_or(raw_ch);
 
@@ -197,8 +204,6 @@ pub fn simulate_zero_switch(
                     shield_held = 0;
                     curr_lang = Lang::En;
                     prev_lang_hint = Some(Lang::En);
-                    buf_en.clear();
-                    buf_th.clear();
                     continue;
                 }
                 ShieldDecision::HoldLastChar => {
@@ -295,8 +300,6 @@ pub fn simulate_zero_switch(
                 ));
                 curr_lang = target;
                 prev_lang_hint = Some(curr_lang);
-                buf_en.clear();
-                buf_th.clear();
             } else if let Some(ts) = detector.detect_tail_switch(&buf_en, &buf_th, curr_lang, false)
             {
                 if output.ends_with(&ts.old_tail) {
@@ -313,8 +316,8 @@ pub fn simulate_zero_switch(
                 ));
                 curr_lang = ts.target_lang;
                 prev_lang_hint = Some(curr_lang);
-                buf_en.clear();
-                buf_th.clear();
+                buf_en = tail_chars(&buf_en, ts.tail_chars).to_string();
+                buf_th = tail_chars(&buf_th, ts.tail_chars).to_string();
             }
         }
     }

@@ -107,6 +107,15 @@ fn concatenated_mixed_language_tail_switch() {
     assert_eq!(sim6.output, "testenglishทดสอบ");
     assert_eq!(sim6.end_lang, Lang::Th);
 
+    // Chained rapid switches with carry-over buffer (real-world CLI typing!)
+    let sim7 = simulate_zero_switch(&det, &cfg, "ทดสอบะำหะmflv[", Lang::Th);
+    assert_eq!(sim7.output, "ทดสอบtestทดสอบ");
+    assert_eq!(sim7.end_lang, Lang::Th);
+
+    let sim8 = simulate_zero_switch(&det, &cfg, "ะำหะ้นีหำ[hko", Lang::Th);
+    assert_eq!(sim8.output, "testhouseบ้าน");
+    assert_eq!(sim8.end_lang, Lang::Th);
+
     // Real Thai phrases with no spaces must stay Thai untouched
     for safe_th in [
         "เพราะพริ้ง",

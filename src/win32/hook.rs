@@ -121,6 +121,20 @@ impl SharedState {
         self.buffer_id = self.buffer_id.wrapping_add(1);
     }
 
+    /// Carry over the last `tail_len` converted keystrokes after a mid-word/tail switch
+    /// so the next word transition (e.g. `ทดสอบ` + `ะำหะ` + `mflv[`) sees the full
+    /// preceding word instead of a broken fragment like `tmflv[`.
+    #[inline]
+    pub fn carry_buffer(&mut self, tail_len: usize, new_lang: Lang) {
+        let start = self.strokes.len().saturating_sub(tail_len);
+        let kept: Vec<KeyStroke> = self.strokes[start..].to_vec();
+        self.strokes.clear();
+        self.strokes.extend(kept);
+        self.shield_held_count = 0;
+        self.buffer_lang = Some(new_lang);
+        self.buffer_id = self.buffer_id.wrapping_add(1);
+    }
+
     #[inline]
     pub fn reset_sentence(&mut self) {
         self.reset_buffer();
@@ -491,7 +505,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                         } else {
                             res.en_text.clone()
                         };
-                        st.reset_buffer();
+                        let keep_len = st.strokes.len();
+                        st.carry_buffer(keep_len, target_lang);
                         st.pending_lang = Some(target_lang);
                         st.pending_until_ms = now + 240;
                         request_layout(target_lang);
@@ -532,7 +547,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             String::new()
                         };
                         let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
-                        st.reset_buffer();
+                        st.carry_buffer(ts.tail_chars, target_lang);
                         st.pending_lang = Some(target_lang);
                         st.pending_until_ms = now + 240;
                         request_layout(target_lang);
@@ -1067,7 +1082,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                 }
                             }
 
-                            st.reset_buffer();
+                            let keep_len = st.strokes.len();
+                            st.carry_buffer(keep_len, target_lang);
                             st.pending_lang = Some(target_lang);
                             st.pending_until_ms = now + 240;
                             request_layout(target_lang);
@@ -1121,7 +1137,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                                 String::new()
                             };
                             let backspaces = count_visible_backspaces(&vis_tail, grapheme_bs);
-                            st.reset_buffer();
+                            st.carry_buffer(ts.tail_chars, target_lang);
                             st.pending_lang = Some(target_lang);
                             st.pending_until_ms = now + 240;
                             request_layout(target_lang);
