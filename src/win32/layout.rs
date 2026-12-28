@@ -3,14 +3,21 @@ use crate::win32::input::send_shortcut;
 use crate::win32::to_wide;
 use sls::config::{FallbackShortcut, Lang, SwitchMethod};
 use std::ptr;
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
 
-static LAYOUT_GEN: AtomicU64 = AtomicU64::new(0);
-// 0 = none/cancelled, 1 = En, 2 = Th
-static DESIRED_LANG: AtomicU8 = AtomicU8::new(0);
+use windows_sys::Win32::System::Registry::{
+    RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, REG_SZ,
+};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetKeyboardLayoutList, LoadKeyboardLayoutW, HKL,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_INPUTLANGCHANGEREQUEST};
+
+// Packed state: bits 2..63 = monotonic generation, bits 0..1 = desired lang (0 = none, 1 = En, 2 = Th).
+static LAYOUT_STATE: AtomicU64 = AtomicU64::new(0);
 
 #[inline]
 fn encode_lang(lang: Lang) -> u8 {
@@ -21,23 +28,41 @@ fn encode_lang(lang: Lang) -> u8 {
 }
 
 #[inline]
+fn bump_state(desired: u8) -> u64 {
+    let mut cur = LAYOUT_STATE.load(Ordering::Acquire);
+    loop {
+        let next_gen = (cur >> 2).wrapping_add(1);
+        let next = (next_gen << 2) | (desired as u64 & 0b11);
+        match LAYOUT_STATE.compare_exchange_weak(cur, next, Ordering::AcqRel, Ordering::Acquire) {
+            Ok(_) => return next,
+            Err(actual) => cur = actual,
+        }
+    }
+}
+
+#[inline]
 pub fn request_layout(target: Lang) -> u64 {
-    DESIRED_LANG.store(encode_lang(target), Ordering::Release);
-    LAYOUT_GEN.fetch_add(1, Ordering::AcqRel).wrapping_add(1)
+    bump_state(encode_lang(target))
 }
 
 #[inline]
 pub fn cancel_pending_layout() {
-    DESIRED_LANG.store(0, Ordering::Release);
-    LAYOUT_GEN.fetch_add(1, Ordering::AcqRel);
+    bump_state(0);
 }
-use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, REG_SZ,
-};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyboardLayoutList, LoadKeyboardLayoutW, HKL,
-};
-use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_INPUTLANGCHANGEREQUEST};
+
+#[inline]
+fn finish_layout(my_state: u64) {
+    let cleared = my_state & !0b11;
+    let _ = LAYOUT_STATE.compare_exchange(my_state, cleared, Ordering::AcqRel, Ordering::Acquire);
+}
+
+struct LayoutGuard(u64);
+
+impl Drop for LayoutGuard {
+    fn drop(&mut self) {
+        finish_layout(self.0);
+    }
+}
 
 /// Returns `true` when Windows is configured to use Grave Accent (`~` / `VK_OEM_3`)
 /// as the input-language toggle key (`HKCU\Keyboard Layout\Toggle` -> `"4"`).
@@ -115,22 +140,20 @@ pub fn find_installed_hkl(target: Lang) -> Option<HKL> {
 
 pub fn switch_os_layout(target: Lang, method: SwitchMethod, fallback: FallbackShortcut) -> bool {
     let want = encode_lang(target);
-    let my_gen = LAYOUT_GEN.load(Ordering::Acquire);
-    let desired = DESIRED_LANG.load(Ordering::Acquire);
-    // Abort immediately if the user cancelled or a newer layout switch superseded this one.
+    let my_state = LAYOUT_STATE.load(Ordering::Acquire);
+    let desired = (my_state & 0b11) as u8;
+    // Abort immediately if a newer layout switch for another language superseded this one.
     if desired != 0 && desired != want {
         return false;
     }
+    let _guard = LayoutGuard(my_state);
 
     let (hwnd, focus_hwnd, curr_lang, _) = query_live_foreground();
     if curr_lang == Some(target) || hwnd.is_null() {
         return true;
     }
 
-    let still_valid = || {
-        LAYOUT_GEN.load(Ordering::Acquire) == my_gen
-            && matches!(DESIRED_LANG.load(Ordering::Acquire), d if d == want || d == 0)
-    };
+    let still_valid = || LAYOUT_STATE.load(Ordering::Acquire) == my_state;
 
     let poll_until_target = |max_ms: u64| -> Option<bool> {
         let steps = (max_ms / 8).max(1);
@@ -196,5 +219,37 @@ pub fn switch_os_layout(target: Lang, method: SwitchMethod, fallback: FallbackSh
             send_shortcut(FallbackShortcut::WinSpace);
             matches!(poll_until_target(80), Some(true))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layout_state_transitions_are_atomic_and_non_stale() {
+        let th_state = request_layout(Lang::Th);
+        assert_eq!((LAYOUT_STATE.load(Ordering::Acquire) & 0b11) as u8, 2);
+
+        // Finishing the current request clears the desired language to 0.
+        finish_layout(th_state);
+        assert_eq!((LAYOUT_STATE.load(Ordering::Acquire) & 0b11) as u8, 0);
+
+        // A stale finish must not clear a newer request.
+        let old_th = request_layout(Lang::Th);
+        let new_en = request_layout(Lang::En);
+        assert_ne!(old_th, new_en);
+        finish_layout(old_th);
+        assert_eq!(LAYOUT_STATE.load(Ordering::Acquire), new_en);
+
+        finish_layout(new_en);
+        assert_eq!((LAYOUT_STATE.load(Ordering::Acquire) & 0b11) as u8, 0);
+
+        // Cancel invalidates the previous state and leaves desired lang at 0.
+        let en_state = request_layout(Lang::En);
+        cancel_pending_layout();
+        let cur = LAYOUT_STATE.load(Ordering::Acquire);
+        assert_ne!(cur, en_state);
+        assert_eq!((cur & 0b11) as u8, 0);
     }
 }

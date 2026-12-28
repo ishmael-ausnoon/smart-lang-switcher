@@ -945,6 +945,7 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                     st.auto_switched_away = false;
                     st.pending_lang = Some(def_l);
                     st.pending_until_ms = now + 400;
+                    request_layout(def_l);
                     st.send_task(WorkerTask::ReturnDefault(def_l));
                 }
             }
@@ -1002,7 +1003,8 @@ pub unsafe extern "system" fn keyboard_hook_proc(
                             let th_raw = convert_strokes(&st.strokes, Lang::Th);
                             st.reset_buffer();
                             st.pending_lang = Some(Lang::En);
-                            st.pending_until_ms = now + 500;
+                            st.pending_until_ms = now + 240;
+                            request_layout(Lang::En);
                             st.prev_lang_hint = Some(Lang::En);
                             if fg.hwnd != 0 {
                                 st.window_lang_mem.insert(fg.hwnd, Lang::En);
@@ -1465,6 +1467,7 @@ pub fn run_timer_watchdog(
                             st.auto_switched_away = false;
                             st.pending_lang = Some(def_l);
                             st.pending_until_ms = now + 400;
+                            request_layout(def_l);
                             st.last_activity_ms = now;
                             st.send_task(WorkerTask::ReturnDefault(def_l));
                         }

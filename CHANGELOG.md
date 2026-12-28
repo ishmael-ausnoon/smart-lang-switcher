@@ -4,6 +4,16 @@
 อ้างอิงรูปแบบ [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) และใช้ [Semantic Versioning](https://semver.org/)
 
 ## [Unreleased]
+
+## [1.0.7] — 2026-12-28
+### Fixed
+- แก้ปัญหาคำที่เข้า Pre-Screen Shield (เช่น `super` → `supพ`) ค้างเป็นภาษาไทยหลังแก้คำกลางคำ โดยเพิ่ม `request_layout(Lang::En)` ใน `ShieldDecision::ConvertEn` (`src/win32/hook.rs`) และ `request_layout(def_l)` ในจุด `ReturnDefault` ทั้งตอนกด Space/Enter และตอน idle
+- รวม `LAYOUT_GEN` และ `DESIRED_LANG` ใน `src/win32/layout.rs` เป็น `LAYOUT_STATE: AtomicU64` พร้อม `LayoutGuard` เพื่อล้างค่า desired language แบบ atomic หลังสลับภาษาเสร็จ ป้องกันสถานะเก่าค้างไปบล็อกการสลับภาษาครั้งถัดไป
+
+### Added
+- Unit test `layout_state_transitions_are_atomic_and_non_stale` ใน `src/win32/layout.rs`
+
+### Changed
 - เพิ่มเอกสารมาตรฐานครบชุด (`CHANGELOG.md`, `CONTRIBUTING.md`, `docs/overview.md`, `docs/architecture.md`, `docs/handoff.md`)
 - เปิดหน้าเว็บไซต์โครงการบน GitHub Pages (`index.html`, `styles.css`, `script.js`, `.nojekyll`) ที่ [https://ishmael-ausnoon.github.io/smart-lang-switcher/](https://ishmael-ausnoon.github.io/smart-lang-switcher/)
 

@@ -128,7 +128,7 @@ smart-lang-switcher/
 ├── Cargo.toml                 # Release profile (opt-level = "z", LTO, strip, panic = "abort")
 ├── build.rs                   # บีบอัดพจนานุกรมเป็น front-coded binary + ฝังไอคอน/manifest
 ├── config.example.toml        # ตัวอย่างไฟล์ตั้งค่าทั้งหมด
-├── CHANGELOG.md               # ประวัติการเปลี่ยนแปลงแต่ละเวอร์ชัน (v1.0.0–v1.0.6)
+├── CHANGELOG.md               # ประวัติการเปลี่ยนแปลงแต่ละเวอร์ชัน (v1.0.0–v1.0.7)
 ├── CONTRIBUTING.md            # แนวทางการร่วมพัฒนาและแจ้งคำผิด
 ├── index.html / styles.css / script.js  # หน้าเว็บไซต์โครงการ (GitHub Pages)
 ├── assets/                    # ไอคอนโล่ .ico (Active / Manual / Paused)
